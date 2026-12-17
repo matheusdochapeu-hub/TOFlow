@@ -1593,10 +1593,13 @@
 
   <!-- Configuração Inicial -->
   <div id="setupScreen" class="hidden setup-box">
-    <div style="display:flex;align-items:center;justify-content:flex-start;margin-bottom:10px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
       <button id="setupTopBackBtn" class="btn ghost small hidden" onclick="cancelSetup()" style="display:inline-flex;align-items:center;gap:6px;">
         &#8592; Voltar para o app
       </button>
+      <a id="setupSwitchToFisioLink" href="https://fisioflow-app.netlify.app/" class="btn ghost small" style="margin-left:auto;font-size:11.5px;width:auto;text-decoration:none;">
+        🔄 Sou Fisioterapeuta · Ir para FisioFlow ↗
+      </a>
     </div>
 
     <div class="stamp" style="margin:0 auto 14px;width:58px;height:58px;font-size:23px;border-radius:18px;">FF</div>
@@ -13848,6 +13851,8 @@ function openSettings(){
   document.getElementById('setupIntro').textContent = 'Atualize seu perfil profissional, preferências, PIN de acesso e backup.';
   var topBackBtn = document.getElementById('setupTopBackBtn');
   if(topBackBtn) topBackBtn.classList.remove('hidden');
+  var swFisioLink = document.getElementById('setupSwitchToFisioLink');
+  if(swFisioLink) swFisioLink.classList.add('hidden');
   document.getElementById('setupCancelBtn').classList.remove('hidden');
   document.getElementById('backupBox').classList.remove('hidden');
   document.getElementById('diagBox').classList.remove('hidden');
