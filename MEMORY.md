@@ -9,8 +9,12 @@ Este documento registra a arquitetura, identidade visual e decisões técnicas d
 - **Origem:** Aplicativo gêmeo do `../fisioflow`, adaptado com tema **azul clínico (`#1D6FA5`)** e terminologia de **Terapia Ocupacional (COFFITO/CREFITO)**.
 - **PWA & Front-End:** SPA em HTML5/Vanilla JavaScript + CSS moderno (`tf_*` / `toflow_*` isolados no `localStorage`).
 - **Back-End / API:** Google Apps Script (`Code.gs`) multi-tenant com pasta dedicada `TOFlow - Planilhas de Usuários`.
-- **Service Worker:** `toflow-v1` (`sw.js`).
-- **Suíte de Testes:** `node --test test/*.test.js` (137 testes, 100% aprovados).
+- **Service Worker:** `toflow-v3` (`sw.js`).
+- **Suíte de Testes:** `node --test test/*.test.js` (140 testes, 100% aprovados).
+- **Onboarding & Acesso (`v3`):**
+  - Cartão **"Baixar app no celular"** (`#setupInstallBanner` / `#setupInstallBtn` / `openInstallInstructionsModal`) na tela inicial com ícone de celular + download e instruções para Android/iPhone.
+  - **PIN de acesso fixado em exatamente 6 números (`/^\d{6}$/`)** no front-end e em `Code.gs`.
+  - Fluxo completo **"Esqueci minha senha"** via e-mail cadastrado (`request_pin_reset` + `confirm_pin_reset` com código de 6 dígitos enviado por `MailApp.sendEmail`, validade de 15 min, cooldown de 60s, resposta anti-enumeração e uso único).
 
 ---
 

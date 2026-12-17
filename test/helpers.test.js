@@ -2096,4 +2096,21 @@ describe('Ícones PWA e Logo TOFlow sem cantos pretos (v63)', () => {
     assert.equal(manifest.theme_color, '#1D6FA5');
     assert.ok(html.includes('icons/icon-512.png?v=1'), 'apple-touch-icon usa 512px atualizado');
   });
+
+  test('tela inicial exibe cartão com ícone e botão para baixar o app no celular', () => {
+    assert.ok(html.includes('id="setupInstallBanner"'), 'cartão de instalação no celular presente na tela inicial');
+    assert.ok(html.includes('id="setupInstallBtn"'), 'botão Baixar presente no cartão de instalação');
+    assert.ok(html.includes('Baixar app no celular'), 'título claro informando que pode baixar no celular');
+    assert.ok(html.includes('function openInstallInstructionsModal()'), 'modal amigável de instruções Android/iOS presente');
+  });
+
+  test('tela de acesso fixa o PIN em 6 dígitos e oferece botão Esqueci minha senha', () => {
+    assert.ok(html.includes('id="setupPinInput"') && html.includes('maxlength="6"'), 'campo PIN limitado a 6 dígitos');
+    assert.ok(html.includes('Ex: 123456'), 'placeholder exemplifica 6 dígitos');
+    assert.ok(html.includes('id="btnForgotPinLink"'), 'link Esqueci minha senha presente na tela inicial');
+    assert.ok(html.includes('Esqueci minha senha'), 'texto Esqueci minha senha visível');
+    assert.ok(html.includes('function openForgotPinModal('), 'modal de recuperação de senha presente');
+    assert.ok(html.includes('function submitRequestPinReset('), 'ação de envio do código por e-mail presente');
+    assert.ok(html.includes('function submitConfirmPinReset('), 'ação de validação e troca de PIN presente');
+  });
 });

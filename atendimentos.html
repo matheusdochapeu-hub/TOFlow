@@ -1585,6 +1585,87 @@
     color: var(--primary-deep);
     margin-bottom: 2px;
   }
+  .setup-install-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(145deg, #FFFFFF, var(--primary-soft));
+    border: 1.5px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    margin: 0 0 12px;
+    box-shadow: var(--shadow-soft);
+  }
+  .setup-install-ico {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: linear-gradient(145deg, var(--primary), var(--primary-deep));
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 3px 10px rgba(29, 111, 165, .24);
+  }
+  .setup-install-ico svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .setup-install-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .setup-install-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--primary-deep);
+    line-height: 1.25;
+  }
+  .setup-install-sub {
+    font-size: 11.2px;
+    color: var(--ink-soft);
+    line-height: 1.35;
+    margin-top: 2px;
+  }
+  .setup-install-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    border: none;
+    background: linear-gradient(145deg, var(--primary), var(--primary-deep));
+    color: #fff;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-shadow: 0 3px 10px rgba(29, 111, 165, .26);
+    transition: transform .08s ease;
+  }
+  .setup-install-btn:active { transform: scale(.96); }
+  .setup-install-btn svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  @media (max-width: 390px) {
+    .setup-install-card { flex-wrap: wrap; }
+    .setup-install-btn { width: 100%; padding: 9px 14px; }
+  }
 
 </style>
 </head>
@@ -1604,9 +1685,24 @@
 
     <div class="stamp" style="margin:0 auto 14px;width:58px;height:58px;font-size:23px;border-radius:18px;">FF</div>
     <h1 id="setupTitle" style="text-align:center;font-size:23px;color:var(--primary-deep);margin-bottom:6px;">Bem-vindo ao TOFlow!</h1>
-    <p id="setupIntro" style="text-align:center;color:var(--ink-soft);font-size:13.5px;line-height:1.45;margin:0 0 14px;">
+    <p id="setupIntro" style="text-align:center;color:var(--ink-soft);font-size:13.5px;line-height:1.45;margin:0 0 12px;">
       Organize sua agenda, prontuários e financeiro em menos de 1 minuto — 100% gratuito.
     </p>
+
+    <!-- Aviso com ícone e botão para baixar/instalar o app no celular -->
+    <div id="setupInstallBanner" class="setup-install-card" role="region" aria-label="Baixar aplicativo no celular">
+      <div class="setup-install-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7"/><path d="M9.5 11.5L12 14l2.5-2.5"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+      </div>
+      <div class="setup-install-text">
+        <div class="setup-install-title">Baixar app no celular</div>
+        <div class="setup-install-sub">Você pode instalar o <strong>TOFlow</strong> na tela inicial do seu Android ou iPhone como aplicativo.</div>
+      </div>
+      <button type="button" id="setupInstallBtn" class="setup-install-btn" onclick="promptInstall()" title="Baixar e instalar o TOFlow no celular">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
+        <span>Baixar</span>
+      </button>
+    </div>
 
     <!-- Como funciona em 3 passos (visível apenas no primeiro acesso) -->
     <div id="setupHowItWorks" class="setup-steps-strip">
@@ -1679,14 +1775,19 @@
         <div id="setupPinFieldGroup">
           <label class="setup-field-label" for="setupPinInput">
             <span class="setup-field-num" id="setupNumPin">3</span>
-            <span id="setupPinLabelText">Crie um PIN de Acesso (4 a 8 números) *</span>
+            <span id="setupPinLabelText">Crie um PIN de Acesso (6 números) *</span>
           </label>
           <div class="setup-pin-wrap">
-            <input id="setupPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" placeholder="Ex: 1234" oninput="onSetupPinInput()">
+            <input id="setupPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" placeholder="Ex: 123456" oninput="onSetupPinInput()">
             <button type="button" class="setup-pin-eye" id="setupPinToggleBtn" onclick="toggleSetupPinVisibility()" title="Mostrar ou ocultar PIN" aria-label="Mostrar ou ocultar PIN">👁️</button>
           </div>
           <div class="setup-field-hint" id="setupPinFeedback">
-            Guarde este número: você vai usá-lo com seu Gmail se abrir o app em outro celular ou computador.
+            Escolha exatamente 6 números: você vai usá-los com seu Gmail ao abrir o app em outro celular ou computador.
+          </div>
+          <div style="margin-top:6px;display:flex;justify-content:flex-end;">
+            <button type="button" id="btnForgotPinLink" onclick="openForgotPinModal()" style="background:none;border:none;padding:2px 4px;font-size:12px;font-weight:700;color:var(--primary);cursor:pointer;text-decoration:underline;font-family:inherit;">
+              Esqueci minha senha
+            </button>
           </div>
         </div>
 
@@ -3252,6 +3353,7 @@ function voltarParaCadastroDoDemo(){
     var el = document.getElementById(elId);
     if(el) el.classList.remove('hidden');
   });
+  updateInstallBannerVisibility();
 
   var optDet = document.getElementById('setupOptionalDetails');
   if(optDet){ optDet.classList.remove('hidden'); optDet.open = false; }
@@ -3491,12 +3593,12 @@ function setSetupAuthMode(mode){
   var pinLabel = document.getElementById('setupPinLabelText');
   if(pinLabel){
     pinLabel.textContent = isLogin
-      ? 'Seu PIN de Acesso (4 a 8 números) *'
-      : 'Crie um PIN de Acesso (4 a 8 números) *';
+      ? 'Seu PIN de Acesso (6 números) *'
+      : 'Crie um PIN de Acesso (6 números) *';
   }
   var pinInp = document.getElementById('setupPinInput');
   if(pinInp){
-    pinInp.placeholder = isLogin ? 'Digite o PIN da sua conta' : 'Ex: 1234';
+    pinInp.placeholder = isLogin ? 'Digite seu PIN de 6 números' : 'Ex: 123456';
     pinInp.autocomplete = isLogin ? 'current-password' : 'new-password';
   }
   var btnSalvar = document.getElementById('btnSalvarSetup');
@@ -3523,21 +3625,21 @@ function onSetupPinInput(){
   var inp = document.getElementById('setupPinInput');
   var fb = document.getElementById('setupPinFeedback');
   if(!inp || !fb) return;
-  var digitsOnly = String(inp.value || '').replace(/\D+/g, '');
+  var digitsOnly = String(inp.value || '').replace(/\D+/g, '').slice(0, 6);
   if(inp.value !== digitsOnly) inp.value = digitsOnly;
   if(!digitsOnly){
     fb.style.color = 'var(--ink-soft)';
     fb.textContent = (_setupAuthMode === 'login')
-      ? 'Digite o PIN de 4 a 8 números que você escolheu ao criar sua conta.'
-      : 'Guarde este número: você vai usá-lo com seu Gmail se abrir o app em outro celular ou computador.';
-  } else if(digitsOnly.length < 4){
+      ? 'Digite o PIN de 6 números que você escolheu ao criar sua conta.'
+      : 'Escolha exatamente 6 números: você vai usá-los com seu Gmail ao abrir o app em outro celular ou computador.';
+  } else if(digitsOnly.length < 6){
     fb.style.color = '#b45309';
-    fb.textContent = 'Faltam pelo menos ' + (4 - digitsOnly.length) + ' número(s) (mínimo 4 dígitos).';
+    fb.textContent = 'Faltam ' + (6 - digitsOnly.length) + ' número(s) — o PIN deve ter exatamente 6 dígitos.';
   } else {
     fb.style.color = '#15803d';
     fb.textContent = (_setupAuthMode === 'login')
-      ? '✓ PIN com ' + digitsOnly.length + ' dígitos pronto para entrar.'
-      : '✓ PIN válido (' + digitsOnly.length + ' dígitos) — lembre-se dele para usar em outros aparelhos.';
+      ? '✓ PIN de 6 dígitos pronto para entrar.'
+      : '✓ PIN válido (6 dígitos) — guarde-o para usar em outros aparelhos.';
   }
 }
 
@@ -3576,8 +3678,8 @@ async function conectarPrimeiroAcessoAutomatico(){
     if(calInput) calInput.focus();
     return;
   }
-  if(!/^\d{4,8}$/.test(pinVal)){
-    errEl.textContent = 'Por favor, informe um PIN numérico de 4 a 8 dígitos.';
+  if(!/^\d{6}$/.test(pinVal)){
+    errEl.textContent = 'Por favor, informe um PIN numérico de exatamente 6 dígitos.';
     errEl.classList.remove('hidden');
     if(pinInput) pinInput.focus();
     return;
@@ -13765,16 +13867,17 @@ function abrirModalPinAcesso(){
       '<div class="grabber"></div>' +
       '<h2>🔐 ' + (hasPin ? 'Alterar PIN de Acesso' : 'Definir PIN de Acesso') + '</h2>' +
       '<p style="font-size:12.5px;color:var(--ink-soft);margin-bottom:12px;line-height:1.45;">' +
-        'Seu PIN (4 a 8 dígitos numéricos) protege sua conta quando você ou outra pessoa tentar sincronizar usando seu e-mail em um novo aparelho.' +
+        'Seu PIN de <strong>6 números</strong> protege sua conta quando você ou outra pessoa tentar sincronizar usando seu e-mail em um novo aparelho.' +
       '</p>' +
       (hasPin ? (
         '<label>PIN Atual</label>' +
-        '<input id="modalCurrentPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" placeholder="Digite seu PIN atual">'
+        '<input id="modalCurrentPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" placeholder="Digite seu PIN atual">' +
+        '<div style="text-align:right;margin-top:4px;"><button type="button" onclick="openForgotPinModal()" style="background:none;border:none;font-size:11.5px;font-weight:700;color:var(--primary);cursor:pointer;text-decoration:underline;font-family:inherit;">Esqueci minha senha / PIN atual</button></div>'
       ) : '') +
-      '<label>' + (hasPin ? 'Novo PIN (4 a 8 dígitos)' : 'PIN de Acesso (4 a 8 dígitos)') + '</label>' +
-      '<input id="modalNewPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" placeholder="Ex: 1234">' +
-      '<label>Confirmar Novo PIN</label>' +
-      '<input id="modalConfirmPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password" placeholder="Repita o PIN">' +
+      '<label>' + (hasPin ? 'Novo PIN (6 números)' : 'PIN de Acesso (6 números)') + '</label>' +
+      '<input id="modalNewPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" placeholder="Ex: 123456" oninput="this.value=this.value.replace(/\\D+/g,\'\').slice(0,6)">' +
+      '<label>Confirmar Novo PIN (6 números)</label>' +
+      '<input id="modalConfirmPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" placeholder="Repita os 6 números" oninput="this.value=this.value.replace(/\\D+/g,\'\').slice(0,6)">' +
       '<div id="pinModalError" class="error-banner hidden" style="margin-top:8px;"></div>' +
       '<div class="btn-row" style="margin-top:14px;">' +
         '<button class="btn primary" type="button" id="btnSalvarPinModal" style="width:100%;" onclick="salvarNovoPinAcesso()">Salvar PIN</button>' +
@@ -13805,8 +13908,8 @@ async function salvarNovoPinAcesso(){
     errEl.classList.remove('hidden');
     return;
   }
-  if(!/^\d{4,8}$/.test(newPin)){
-    errEl.textContent = 'O novo PIN deve conter entre 4 e 8 dígitos numéricos.';
+  if(!/^\d{6}$/.test(newPin)){
+    errEl.textContent = 'O novo PIN deve conter exatamente 6 dígitos numéricos.';
     errEl.classList.remove('hidden');
     return;
   }
@@ -13830,7 +13933,7 @@ async function salvarNovoPinAcesso(){
     var pinStatus = document.getElementById('pinSecurityStatusText');
     if(pinStatus) pinStatus.textContent = '🔒 Conta protegida por PIN de Acesso';
     closeModal();
-    showToast('🔒 PIN de acesso salvo com sucesso!', 'ok');
+    showToast('🔒 PIN de 6 números salvo com sucesso!', 'ok');
   } catch(err) {
     if(errEl){
       errEl.textContent = err.message || 'Não foi possível salvar o PIN.';
@@ -13838,6 +13941,212 @@ async function salvarNovoPinAcesso(){
     }
   } finally {
     if(btn){ btn.disabled = false; btn.textContent = 'Salvar PIN'; }
+  }
+}
+
+/* ---------- Recuperação de Senha / PIN via E-mail Cadastrado ---------- */
+var _forgotPinState = { step: 1, email: '' };
+
+function openForgotPinModal(presetEmail){
+  var calInp = document.getElementById('calendarIdInput');
+  var detectedEmail = String(
+    presetEmail ||
+    (calInp && calInp.value) ||
+    (config && (config.calendarId || config.email)) ||
+    ''
+  ).trim().toLowerCase();
+  _forgotPinState = { step: 1, email: detectedEmail };
+  renderForgotPinModal();
+}
+
+function renderForgotPinModal(){
+  var isStep2 = (_forgotPinState.step === 2);
+  var emailEsc = escapeHtml(_forgotPinState.email || '');
+  var bodyHtml = !isStep2
+    ? '<p style="font-size:12.5px;color:var(--ink-soft);margin:0 0 12px;line-height:1.5;">' +
+        'Informe o <strong>e-mail (Gmail)</strong> cadastrado na sua conta TOFlow. Enviaremos um <strong>código de 6 dígitos</strong> para você criar um novo PIN de acesso e recuperar sua conta.' +
+      '</p>' +
+      '<label for="forgotEmailInput">E-mail cadastrado (Gmail) *</label>' +
+      '<input id="forgotEmailInput" type="email" autocomplete="email" placeholder="Ex: seuemail@gmail.com" value="' + emailEsc + '">' +
+      '<div id="forgotPinError" class="error-banner hidden" style="margin-top:10px;"></div>' +
+      '<div class="btn-row" style="margin-top:14px;">' +
+        '<button type="button" class="btn ghost" onclick="closeModal()">Cancelar</button>' +
+        '<button type="button" class="btn primary" id="btnRequestPinReset" style="flex:1;" onclick="submitRequestPinReset()">📧 Enviar código por e-mail</button>' +
+      '</div>'
+    : '<div style="background:var(--success-soft);border:1px solid var(--success-line);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--success-ink);line-height:1.45;margin-bottom:12px;">' +
+        '✓ Se o e-mail <strong>' + emailEsc + '</strong> estiver cadastrado, enviamos um código de 6 dígitos válido por <strong>15 minutos</strong>. Confira também a pasta Spam/Promoções.' +
+      '</div>' +
+      '<label for="forgotCodeInput">Código recebido no e-mail (6 números) *</label>' +
+      '<input id="forgotCodeInput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="Digite os 6 números do e-mail" oninput="this.value=this.value.replace(/\\D+/g,\'\').slice(0,6)">' +
+      '<label for="forgotNewPinInput">Novo PIN de Acesso (6 números) *</label>' +
+      '<div class="setup-pin-wrap">' +
+        '<input id="forgotNewPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" placeholder="Ex: 123456" oninput="this.value=this.value.replace(/\\D+/g,\'\').slice(0,6)">' +
+        '<button type="button" class="setup-pin-eye" onclick="var i=document.getElementById(\'forgotNewPinInput\');if(i){i.type=i.type===\'text\'?\'password\':\'text\';this.textContent=i.type===\'text\'?\'🙈\':\'👁️\';}" title="Mostrar ou ocultar PIN">👁️</button>' +
+      '</div>' +
+      '<label for="forgotConfirmPinInput">Confirmar Novo PIN (6 números) *</label>' +
+      '<input id="forgotConfirmPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" placeholder="Repita os 6 números" oninput="this.value=this.value.replace(/\\D+/g,\'\').slice(0,6)">' +
+      '<div id="forgotPinError" class="error-banner hidden" style="margin-top:10px;"></div>' +
+      '<div class="btn-row" style="margin-top:14px;">' +
+        '<button type="button" class="btn primary" id="btnConfirmPinReset" style="width:100%;" onclick="submitConfirmPinReset()">🔐 Redefinir PIN e Recuperar Acesso</button>' +
+      '</div>' +
+      '<div class="btn-row" style="margin-top:8px;">' +
+        '<button type="button" class="btn ghost" style="flex:1;" onclick="_forgotPinState.step=1; renderForgotPinModal();">← Trocar e-mail / Reenviar</button>' +
+        '<button type="button" class="btn ghost" onclick="closeModal()">Fechar</button>' +
+      '</div>';
+
+  var html = '<div class="modal-bg" onclick="closeModalBg(event)">' +
+    '<div class="modal">' +
+      '<div class="grabber"></div>' +
+      '<h2>🔑 Esqueci minha senha</h2>' +
+      bodyHtml +
+    '</div>' +
+  '</div>';
+  openModal(html);
+}
+
+async function submitRequestPinReset(){
+  var emailEl = document.getElementById('forgotEmailInput');
+  var errEl = document.getElementById('forgotPinError');
+  var btn = document.getElementById('btnRequestPinReset');
+  if(errEl) errEl.classList.add('hidden');
+
+  var email = emailEl ? emailEl.value.trim().toLowerCase() : '';
+  if(!email || email.indexOf('@') === -1){
+    if(errEl){ errEl.textContent = 'Informe um e-mail válido do Google (Gmail).'; errEl.classList.remove('hidden'); }
+    if(emailEl) emailEl.focus();
+    return;
+  }
+
+  var customScriptUrl = (document.getElementById('scriptUrlInput') && document.getElementById('scriptUrlInput').value.trim()) || '';
+  var targetUrl = (config && config.scriptUrl && config.scriptUrl !== 'demo') ? config.scriptUrl : (customScriptUrl || getCentralScriptUrl());
+  if(!targetUrl || targetUrl === 'demo'){
+    if(errEl){ errEl.textContent = 'Servidor de recuperação indisponível no Modo Demonstração ou sem URL /exec configurada.'; errEl.classList.remove('hidden'); }
+    return;
+  }
+
+  if(btn){ btn.disabled = true; btn.textContent = '⏳ Enviando código...'; }
+  try{
+    var res = await fetch(targetUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'request_pin_reset', email: email })
+    });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    var data = await res.json();
+    if(!data || data.success === false || data.handled === false){
+      throw new Error((data && data.error) || 'Não foi possível solicitar o código. Verifique se o Code.gs atualizado foi publicado.');
+    }
+    _forgotPinState.email = email;
+    _forgotPinState.step = 2;
+    renderForgotPinModal();
+    showToast('📧 Código enviado! Verifique seu e-mail.', 'ok');
+  }catch(err){
+    if(errEl){ errEl.textContent = err.message || 'Erro ao solicitar código de recuperação.'; errEl.classList.remove('hidden'); }
+    if(btn){ btn.disabled = false; btn.textContent = '📧 Enviar código por e-mail'; }
+  }
+}
+
+async function submitConfirmPinReset(){
+  var codeEl = document.getElementById('forgotCodeInput');
+  var newPinEl = document.getElementById('forgotNewPinInput');
+  var confPinEl = document.getElementById('forgotConfirmPinInput');
+  var errEl = document.getElementById('forgotPinError');
+  var btn = document.getElementById('btnConfirmPinReset');
+  if(errEl) errEl.classList.add('hidden');
+
+  var email = String(_forgotPinState.email || '').trim().toLowerCase();
+  var code = codeEl ? codeEl.value.replace(/\D+/g, '') : '';
+  var newPin = newPinEl ? newPinEl.value.replace(/\D+/g, '') : '';
+  var confPin = confPinEl ? confPinEl.value.replace(/\D+/g, '') : '';
+
+  if(!/^\d{6}$/.test(code)){
+    if(errEl){ errEl.textContent = 'Digite o código de 6 números recebido no seu e-mail.'; errEl.classList.remove('hidden'); }
+    if(codeEl) codeEl.focus();
+    return;
+  }
+  if(!/^\d{6}$/.test(newPin)){
+    if(errEl){ errEl.textContent = 'O novo PIN de acesso deve ter exatamente 6 números.'; errEl.classList.remove('hidden'); }
+    if(newPinEl) newPinEl.focus();
+    return;
+  }
+  if(newPin !== confPin){
+    if(errEl){ errEl.textContent = 'A confirmação do novo PIN não confere.'; errEl.classList.remove('hidden'); }
+    if(confPinEl) confPinEl.focus();
+    return;
+  }
+
+  var customScriptUrl = (document.getElementById('scriptUrlInput') && document.getElementById('scriptUrlInput').value.trim()) || '';
+  var targetUrl = (config && config.scriptUrl && config.scriptUrl !== 'demo') ? config.scriptUrl : (customScriptUrl || getCentralScriptUrl());
+  if(!targetUrl || targetUrl === 'demo'){
+    if(errEl){ errEl.textContent = 'Servidor de recuperação indisponível sem URL /exec configurada.'; errEl.classList.remove('hidden'); }
+    return;
+  }
+
+  if(btn){ btn.disabled = true; btn.textContent = '⏳ Validando código e salvando PIN...'; }
+  try{
+    var res = await fetch(targetUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'confirm_pin_reset',
+        email: email,
+        code: code,
+        newPin: newPin
+      })
+    });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    var data = await res.json();
+    if(!data || data.success === false || data.handled === false){
+      throw new Error((data && data.error) || 'Não foi possível redefinir o PIN.');
+    }
+
+    // Restaura automaticamente o acesso completo à conta neste aparelho
+    var resolvedUid = data.usuarioId || '';
+    var prof = data.profile || {};
+    if(resolvedUid){
+      try { localStorage.setItem('tf_usuario_id', resolvedUid); } catch(e){}
+    }
+    if(data.spreadsheetUrl){
+      try { localStorage.setItem('tf_user_sheet_url', data.spreadsheetUrl); } catch(e){}
+    }
+    config = {
+      providerName: prof.nome || (config && config.providerName) || 'Terapia Ocupacional',
+      providerDoc: prof.documento || (config && config.providerDoc) || '',
+      providerContact: prof.telefone || (config && config.providerContact) || '',
+      scriptUrl: targetUrl,
+      calendarId: email,
+      usuarioId: resolvedUid || (config && config.usuarioId) || '',
+      spreadsheetUrl: data.spreadsheetUrl || (config && config.spreadsheetUrl) || '',
+      homeAddress: prof.enderecoBase || (config && config.homeAddress) || '',
+      carKmPerLiter: prof.carKmPerLiter || (config && config.carKmPerLiter) || 12,
+      gasPrice: prof.gasPrice || (config && config.gasPrice) || 5.80,
+      hasPin: true,
+      defaultTab: (config && config.defaultTab) || 'agenda'
+    };
+    try {
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+      localStorage.setItem('tf_calendar_id', email);
+      localStorage.setItem('tf_demo_mode', 'false');
+    } catch(e){}
+
+    closeModal();
+    _settingsOpen = false;
+    var setupEl = document.getElementById('setupScreen');
+    var mainEl = document.getElementById('mainScreen');
+    var fabEl = document.getElementById('fab');
+    if(setupEl) setupEl.classList.add('hidden');
+    if(mainEl) mainEl.classList.remove('hidden');
+    if(fabEl) fabEl.classList.remove('hidden');
+    var dispEl = document.getElementById('providerNameDisplay');
+    if(dispEl) dispEl.textContent = config.providerName || 'TOFlow';
+    showToast('🎉 PIN de 6 números redefinido! Acesso restaurado.', 'ok');
+    if(typeof updateMonthLabel === 'function') updateMonthLabel();
+    if(typeof updateGCalBannerUI === 'function') updateGCalBannerUI();
+    if(typeof switchMainTab === 'function') switchMainTab(getDefaultTab());
+    if(typeof loadData === 'function') await loadData();
+  }catch(err){
+    if(errEl){ errEl.textContent = err.message || 'Erro ao confirmar código de recuperação.'; errEl.classList.remove('hidden'); }
+    if(btn){ btn.disabled = false; btn.textContent = '🔐 Redefinir PIN e Recuperar Acesso'; }
   }
 }
 
@@ -13862,7 +14171,7 @@ function openSettings(){
   if(lgpdConsentBox) lgpdConsentBox.classList.add('hidden');
 
   // Oculta elementos exclusivos do primeiro acesso e mostra campos de perfil completos
-  ['setupHowItWorks', 'setupDemoHighlightCard', 'setupAuthModeTabs', 'setupAgendaNotice', 'setupDemoBtn'].forEach(function(elId){
+  ['setupInstallBanner', 'setupHowItWorks', 'setupDemoHighlightCard', 'setupAuthModeTabs', 'setupAgendaNotice', 'setupDemoBtn'].forEach(function(elId){
     var el = document.getElementById(elId);
     if(el) el.classList.add('hidden');
   });
@@ -14121,22 +14430,81 @@ if(!_isCapNative && 'serviceWorker' in navigator && location.protocol.indexOf('h
   });
 }
 
+function isAppInstalledStandalone(){
+  try{
+    if(window.navigator && window.navigator.standalone === true) return true;
+    if(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+  }catch(e){}
+  return false;
+}
+
+function updateInstallBannerVisibility(){
+  var banner = document.getElementById('setupInstallBanner');
+  if(!banner) return;
+  if(isAppInstalledStandalone()){
+    banner.classList.add('hidden');
+  } else {
+    banner.classList.remove('hidden');
+  }
+}
+
 var deferredInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function(e){
   e.preventDefault();
   deferredInstallPrompt = e;
   var b = document.getElementById('installBtn');
   if(b) b.classList.remove('hidden');
+  updateInstallBannerVisibility();
 });
 window.addEventListener('appinstalled', function(){
   deferredInstallPrompt = null;
   var b = document.getElementById('installBtn');
   if(b) b.classList.add('hidden');
-  showToast('App instalado!', 'ok');
+  var banner = document.getElementById('setupInstallBanner');
+  if(banner) banner.classList.add('hidden');
+  showToast('TOFlow instalado no seu celular!', 'ok');
 });
 
 function isIOS(){
   return /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+}
+function openInstallInstructionsModal(){
+  var ios = isIOS();
+  var stepsHtml = ios
+    ? '<ol style="margin:8px 0 14px;padding-left:20px;font-size:13px;line-height:1.6;color:var(--ink);">' +
+        '<li>No <strong>Safari</strong>, toque no botão <strong>Compartilhar</strong> (quadrado com seta para cima na barra inferior).</li>' +
+        '<li>Role para baixo e toque em <strong>Adicionar à Tela de Início</strong>.</li>' +
+        '<li>Toque em <strong>Adicionar</strong> no canto superior direito.</li>' +
+      '</ol>'
+    : '<ol style="margin:8px 0 14px;padding-left:20px;font-size:13px;line-height:1.6;color:var(--ink);">' +
+        '<li><strong>No Android (Chrome):</strong> toque no menu <strong>&#8942;</strong> no canto superior direito e escolha <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</li>' +
+        '<li><strong>No iPhone (Safari):</strong> toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>.</li>' +
+        '<li><strong>No computador:</strong> clique no ícone de instalação na barra de endereço do navegador.</li>' +
+      '</ol>';
+
+  var html = '<div class="modal-bg" onclick="closeModalBg(event)">' +
+    '<div class="modal">' +
+      '<div class="grabber"></div>' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">' +
+        '<img src="icons/icon-192.png?v=1" alt="TOFlow" style="width:42px;height:42px;border-radius:12px;box-shadow:var(--shadow-soft);">' +
+        '<div>' +
+          '<h2 style="font-size:18px;margin:0;">Baixar TOFlow no celular</h2>' +
+          '<div style="font-size:12px;color:var(--ink-soft);">Funciona como app nativo, grátis e sem precisar de loja.</div>' +
+        '</div>' +
+      '</div>' +
+      stepsHtml +
+      '<div class="btn-row">' +
+        '<button type="button" class="btn primary" style="width:100%;" onclick="closeModal()">Entendi</button>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+  if(typeof openModal === 'function'){
+    openModal(html);
+  } else if(ios){
+    alert('Para instalar no iPhone:\n\n1. Toque no botão Compartilhar (quadrado com seta para cima).\n2. Escolha "Adicionar à Tela de Início".');
+  } else {
+    alert('Para instalar no celular: toque no menu do navegador (⋮) e em "Instalar aplicativo" ou "Adicionar à tela inicial".');
+  }
 }
 function promptInstall(){
   if(deferredInstallPrompt){
@@ -14146,14 +14514,11 @@ function promptInstall(){
     if(b) b.classList.add('hidden');
     return;
   }
-  if(isIOS()){
-    alert('Para instalar no iPhone:\n\n1. Toque no botão Compartilhar (quadrado com seta para cima).\n2. Escolha "Adicionar à Tela de Início".');
-  }else{
-    alert('Para instalar: toque no menu do navegador (⋮) e em "Instalar aplicativo" ou "Adicionar à tela inicial".');
-  }
+  openInstallInstructionsModal();
 }
 
 async function init(){
+  updateInstallBannerVisibility();
   try{
     config = JSON.parse(localStorage.getItem(CONFIG_KEY) || 'null');
     // Sanitização estrita: purga qualquer resíduo legado do app da Scarlet
@@ -14444,8 +14809,8 @@ function openDeleteAccountModal(){
         '</label>' +
         (hasPin ? (
           '<div style="margin-bottom:12px;">' +
-            '<label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Confirme seu PIN de Acesso *</label>' +
-            '<input id="delAccountPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Digite seu PIN">' +
+            '<label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Confirme seu PIN de Acesso (6 números) *</label>' +
+            '<input id="delAccountPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Digite seu PIN de 6 números">' +
           '</div>'
         ) : '')
       )) +
@@ -14469,7 +14834,7 @@ async function confirmDeleteAccount(){
     var pinVal = pinInp ? pinInp.value.replace(/\D+/g, '') : '';
     var trashSheet = !!(document.getElementById('delTrashSheetCheck') && document.getElementById('delTrashSheetCheck').checked);
     if(config && config.hasPin && !/^\d{4,8}$/.test(pinVal)){
-      if(errEl){ errEl.textContent = 'Informe seu PIN atual (4 a 8 dígitos) para confirmar.'; errEl.classList.remove('hidden'); }
+      if(errEl){ errEl.textContent = 'Informe seu PIN de 6 números para confirmar.'; errEl.classList.remove('hidden'); }
       return;
     }
     if(btn){ btn.disabled = true; btn.textContent = 'Excluindo...'; }
