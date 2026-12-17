@@ -2129,3 +2129,15 @@ describe('TOFlow Terapia Ocupacional Clinical Specifics', () => {
     }
   });
 });
+
+test('atendimentos.html has valid JS syntax in all script blocks and contains newEvoEstado + newEvoCondutas', () => {
+  const vmCheck = require('node:vm');
+  const scripts = [...html.matchAll(/<script(?:\s+[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  assert.ok(scripts.length > 0);
+  for (const m of scripts) {
+    const code = m[1].trim();
+    if (code) new vmCheck.Script(code);
+  }
+  assert.ok(html.includes('id="newEvoEstado"'), 'Campo newEvoEstado deve existir');
+  assert.ok(html.includes('id="newEvoCondutas"'), 'Campo newEvoCondutas deve existir');
+});

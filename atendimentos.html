@@ -4953,7 +4953,7 @@ function openPatientForm(patientId){
       '<div class="form-section-title">Prontuário Terapêutico Ocupacional (CREFITO)</div>' +
       '<div style="margin-bottom:8px;">' +
         '<div style="font-size:11px;color:var(--ink-soft);margin-bottom:4px;">Modelos prontos (1 toque para preencher diagnóstico e condutas):</div>' +
-        ''<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
           '<button type="button" class="chip-fast" onclick="applyClinicalTemplate(\'tea\')">🧩 TEA / Infância (F84)</button>' +
           '<button type="button" class="chip-fast" onclick="applyClinicalTemplate(\'avc\')">🧠 Pós-AVC / MMSS (I69)</button>' +
           '<button type="button" class="chip-fast" onclick="applyClinicalTemplate(\'cognitivo\')">🕰️ Cognitivo / Idoso (G30)</button>' +
@@ -6039,7 +6039,20 @@ function openNewEvolution(preSelectPatientId, preSelectDate, preSelectHora){
         '<label style="margin:0;font-size:12px;font-weight:600;color:var(--ink);">Estado clínico geral</label>' +
         '<span style="font-size:11px;color:var(--ink-soft);">Atalhos de 1 toque:</span>' +
       '</div>' +
-      '''<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">' +
+      '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">' +
+        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoEstado\', \'Paciente colaborativo(a), tranquilo(a) e engajado(a) nas atividades propostas.\')">🟢 Colaborativo / Estável</button>' +
+        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoEstado\', \'Apresentou fadiga leve ou oscilação atencional durante a tarefa, necessitando pausas breves.\')">🟡 Fadiga / Oscilação atenção</button>' +
+        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoEstado\', \'Apresentou sinais de sobrecarga/desregulação sensorial inicial, com acomodação gradual.\')">🟠 Desregulação sensorial</button>' +
+        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoEstado\', \'Relata maior autonomia nas AVDs/AIVDs em casa e melhor coordenação bimanual.\')">✋ Melhora AVDs / destreza</button>' +
+        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoEstado\', \'Família/cuidador relata boa adesão às adaptações e rotina combinadas no domicílio.\')">🏠 Boa adesão familiar</button>' +
+      '</div>' +
+      '<textarea id="newEvoEstado" placeholder="Nível de atenção, regulação sensorial, dor/fadiga, engajamento e relatos do paciente/família..."></textarea>' +
+
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;margin-bottom:4px;">' +
+        '<label style="margin:0;font-size:12px;font-weight:600;color:var(--ink);">Condutas terapêuticas ocupacionais realizadas</label>' +
+        '<button type="button" class="btn ghost small" style="width:auto;padding:3px 8px;font-size:11px;" onclick="copyPreviousConductToNewEvo()">📋 Copiar conduta anterior</button>' +
+      '</div>' +
+      '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">' +
         '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Treino funcional de Atividades de Vida Diária (AVDs) com foco em autonomia.\')">+ Treino de AVDs</button>' +
         '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Treino de Atividades Instrumentais (AIVDs) e organização da rotina ocupacional.\')">+ Treino de AIVDs</button>' +
         '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Estimulação de motricidade fina, preensão, pinça e coordenação visuomotora.\')">+ Motricidade Fina</button>' +
