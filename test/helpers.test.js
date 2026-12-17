@@ -2115,3 +2115,17 @@ describe('Ícones PWA e Logo TOFlow sem cantos pretos (v63)', () => {
     assert.ok(html.includes('function submitConfirmPinReset('), 'ação de validação e troca de PIN presente');
   });
 });
+
+describe('TOFlow Terapia Ocupacional Clinical Specifics', () => {
+  test('atendimentos.html uses OT templates, AVDs/AIVDs chips and no physiotherapy shortcuts', () => {
+    for (const key of ['tea', 'avc', 'cognitivo', 'mao', 'saudemental', 'assistiva']) {
+      assert.ok(html.includes("applyClinicalTemplate(\\'" + key + "\\')"), 'Botão do modelo TO ' + key + ' deve existir');
+    }
+    for (const label of ['+ Treino de AVDs', '+ Treino de AIVDs', '+ Motricidade Fina', '+ Integração Sensorial', '+ Treino Cognitivo', '+ Reab. MMSS / Órtese', '+ Tecnologia Assistiva', '+ Orientação Familiar']) {
+      assert.ok(html.includes(label), 'Atalho rápido de TO deve existir: ' + label);
+    }
+    for (const oldTerm of ['Cinesioterapia', 'Eletroterapia', 'Crioterapia', 'Lombalgia', 'Gonartrose', 'Manguito', 'Artroplastia']) {
+      assert.equal(html.includes(oldTerm), false, 'Termo exclusivo de fisioterapia não deve permanecer no TOFlow: ' + oldTerm);
+    }
+  });
+});

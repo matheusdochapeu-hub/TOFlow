@@ -3025,9 +3025,9 @@ function seedDemoDataIfEmpty(force){
       frequenciaSemanal: '2x por semana',
       tcle: 'Sim',
       contrato: 'Sim',
-      diagClinico: 'M54.5 - Dor lombar baixa',
-      diagFuncional: 'Lombalgia mecânico-postural com encurtamento posterior',
-      objetivos: 'Alívio álgico, mobilidade articular e fortalecimento do core.',
+      diagClinico: 'I69.3 - Sequela de AVC Isquêmico (Hemiparesia D)',
+      diagFuncional: 'Dificuldade para abotoar roupas, preparo de refeições e uso funcional do membro superior direito nas AVDs/AIVDs',
+      objetivos: 'Treino de AVDs (vestuário e alimentação), adaptação de utensílios e reabilitação funcional de membro superior.',
       arquivado: 'Não',
       foto: '',
       criadoEm: new Date().toISOString()
@@ -3049,9 +3049,9 @@ function seedDemoDataIfEmpty(force){
       frequenciaSemanal: '3x por semana',
       tcle: 'Sim',
       contrato: 'Sim',
-      diagClinico: 'M17.0 - Gonartrose primária bilateral',
-      diagFuncional: 'Fraqueza de quadríceps bilateral e dor ao descer escadas',
-      objetivos: 'Ganho de ADM de joelho, propriocepção e treino de marcha.',
+      diagClinico: 'G30.0 / F00 - Declínio Cognitivo Leve / Alzheimer Inicial',
+      diagFuncional: 'Esquecimento de compromissos e dificuldade na organização de rotina, medicação e AIVDs',
+      objetivos: 'Estimulação cognitiva, estruturação visual de rotina diária e orientação aos familiares/cuidadores.',
       arquivado: 'Não',
       foto: '',
       criadoEm: new Date().toISOString()
@@ -3092,8 +3092,8 @@ function seedDemoDataIfEmpty(force){
       hora: '09:50',
       pa: '120/80',
       fc: '72',
-      estadoClinico: 'Paciente relata alívio importante das dores lombares (EVA 2/10). Boa disposição geral.',
-      condutas: 'Mobilização lombar, exercícios de ponte e prancha modificada. Alongamento de isquiotibiais.',
+      estadoClinico: 'Paciente colaborativa, relata maior segurança ao realizar higiene pessoal e alimentação com adaptação.',
+      condutas: 'Treino funcional de AVDs (vestuário e alimentação), estimulação de pinça fina e coordenação bimanual.',
       criadoEm: new Date().toISOString()
     }
   ];
@@ -3123,7 +3123,7 @@ function seedDemoDataIfEmpty(force){
       duracaoMin: 50,
       valor: 130,
       status: 'Agendado',
-      observacao: 'Foco em fortalecimento de joelho',
+      observacao: 'Estimulação cognitiva e organização de rotina (AIVDs)',
       calendarEventId: '',
       calendarId: 'primary',
       atendimentoId: 'e_demo_2',
@@ -3509,35 +3509,35 @@ function appendQuickText(targetId, text){
 
 function applyClinicalTemplate(type){
   var templates = {
-    lombalgia: {
-      clinico: 'Lombalgia Crônica Mecânico-Postural (CID-10 M54.5)',
-      funcional: 'Quadro álgico lombar com irradiação ocasional, rigidez matinal, encurtamento de cadeia muscular posterior e dor à palpação paravertebral e flexão do tronco.',
-      objetivos: 'Alívio do quadro álgico, ganho de flexibilidade de cadeia posterior, fortalecimento de core e estabilizadores lombares, reeducação postural e prevenção de recidivas.'
-    },
-    gonartrose: {
-      clinico: 'Gonartrose Primária Bilateral / Osteoartrite de Joelho (CID-10 M17.0)',
-      funcional: 'Crepitação articular, dor à descarga de peso e subida de escadas, redução da amplitude de movimento de flexão do joelho e hipotrofia de quadríceps.',
-      objetivos: 'Redução do estresse articular, ganho de ADM de joelho, fortalecimento de quadríceps, isquiotibiais e glúteo médio, e melhora do padrão de marcha funcional.'
+    tea: {
+      clinico: 'Transtorno do Espectro Autista / Desenvolvimento Infantil (CID-10 F84.0)',
+      funcional: 'Seletividade alimentar, hipersensibilidade tátil/auditiva, dificuldade na motricidade fina (grafomotricidade/pinça) e necessidade de mediação nas AVDs e brincar.',
+      objetivos: 'Integração e modulação sensorial, ampliação de repertório ocupacional e brincar funcional, estimulação de motricidade fina e autonomia gradual nas AVDs.'
     },
     avc: {
-      clinico: 'Sequelas de Acidente Vascular Cerebral Isquêmico / Hemiparesia (CID-10 I69.3)',
-      funcional: 'Padrão hemiplégico/hemiparético espástico braquiocrural, assimetria de marcha com circumdução, redução de tônus e controle motor seletivo em membro acometido.',
-      objetivos: 'Modulação de tônus muscular, estímulo a transferências posturais autônomas, treino proprioceptivo, reaprendizado motor e treino de marcha funcional com segurança.'
+      clinico: 'Sequelas de AVC Isquêmico / Hemiparesia de MMSS (CID-10 I69.3)',
+      funcional: 'Comprometimento da preensão, pinça e alcance funcional em membro superior acometido, com dependência parcial para vestuário, alimentação e AIVDs.',
+      objetivos: 'Reabilitação funcional de membro superior em tarefas significativas, treino de coordenação bimanual, adaptação de utensílios e ganho de independência nas AVDs.'
     },
-    quedas: {
-      clinico: 'Instabilidade Postural, Risco de Quedas e Senescência (CID-10 R26.8)',
-      funcional: 'Déficit de equilíbrio estático e dinâmico, marcha com passos curtos e base alargada, redução da velocidade e força de propulsão dos membros inferiores.',
-      objetivos: 'Treino de equilíbrio estático e dinâmico, fortalecimento muscular global com foco em membros inferiores, treino de reações de proteção e prevenção de quedas domiciliares.'
+    cognitivo: {
+      clinico: 'Declínio Cognitivo / Síndrome Demencial / Alzheimer (CID-10 F00 / G30)',
+      funcional: 'Déficit de memória operacional, desorientação temporal e dificuldade na gestão de medicação, finanças e organização da rotina diária (AIVDs).',
+      objetivos: 'Estimulação cognitiva funcional, criação de pistas visuais e rotina estruturada, segurança ambiental domiciliar e orientação contínua aos cuidadores.'
     },
-    manguito: {
-      clinico: 'Síndrome do Impacto / Tendinopatia do Manguito Rotador (CID-10 M75.1)',
-      funcional: 'Dor na abdução e rotação externa do ombro, teste de Neer/Hawkins positivo, arco doloroso entre 60° e 120° e fraqueza de estabilizadores escapulares.',
-      objetivos: 'Analgesia local, recuperação da amplitude de movimento livre de dor, fortalecimento do manguito rotador e estabilização escapulotorácica.'
+    mao: {
+      clinico: 'Lesão / Tendinopatia de Punho e Mão / Uso de Órtese (CID-10 S69 / M65)',
+      funcional: 'Limitação de amplitude articular de punho/dedos, redução de força de preensão palmar e pinça fina, com impacto em tarefas manuais e autocuidado.',
+      objetivos: 'Dessensibilização, treino de pinças e destreza manual, confecção/ajuste e monitoramento de órtese, e retorno gradual às ocupações cotidianas.'
     },
-    artroplastia: {
-      clinico: 'Pós-operatório de Artroplastia Total de Quadril (CID-10 Z96.6)',
-      funcional: 'Fase de reabilitação pós-cirúrgica, limitação antálgica de amplitude, fraqueza de abdutores do quadril e marcha em Trendelenburg compensada.',
-      objetivos: 'Controle de edema e dor, ganho de mobilidade respeitando precauções protéticas, fortalecimento de abdutores e extensores, e reeducação da marcha sem claudicação.'
+    saudemental: {
+      clinico: 'Transtorno Ansioso / Depressivo e Desorganização Ocupacional (CID-10 F32 / F41)',
+      funcional: 'Prejuízo na volição, desequilíbrio entre autocuidado, produtividade e lazer, fadiga e isolamento social progressivo.',
+      objetivos: 'Reestruturação da rotina ocupacional, engajamento gradual em atividades significativas, manejo de estresse e fortalecimento da autonomia e participação social.'
+    },
+    assistiva: {
+      clinico: 'Dependência Funcional / Indicação de Tecnologia Assistiva e Adaptação (CID-10 Z74)',
+      funcional: 'Barreiras arquitetônicas no domicílio, risco de quedas no banheiro/transferências e dificuldade de acesso a utensílios de uso diário.',
+      objetivos: 'Avaliação ambiental e ergonômica, prescrição e treino de tecnologia assistiva (engrossadores, barras, cadeira de banho, CAA) para máxima autonomia e segurança.'
     }
   };
 
@@ -4953,23 +4953,23 @@ function openPatientForm(patientId){
       '<div class="form-section-title">Prontuário Terapêutico Ocupacional (CREFITO)</div>' +
       '<div style="margin-bottom:8px;">' +
         '<div style="font-size:11px;color:var(--ink-soft);margin-bottom:4px;">Modelos prontos (1 toque para preencher diagnóstico e condutas):</div>' +
-        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
-          '<button type="button" class="chip-fast" onclick="applyClinicalTemplate(\'lombalgia\')">🦴 Lombalgia (M54.5)</button>' +
-          '<button type="button" class="chip-fast" onclick="applyClinicalTemplate(\'gonartrose\')">🦵 Artrose Joelho (M17)</button>' +
-          '<button type="button" class="chip-fast" onclick="applyClinicalTemplate(\'avc\')">🧠 Pós-AVC (I69.3)</button>' +
-          '<button type="button" class="chip-fast" onclick="applyClinicalTemplate(\'quedas\')">👴 Idoso / Quedas (R26.8)</button>' +
-          '<button type="button" class="chip-fast" onclick="applyClinicalTemplate(\'manguito\')">💪 Manguito Rotador (M75.1)</button>' +
-          '<button type="button" class="chip-fast" onclick="applyClinicalTemplate(\'artroplastia\')">🦿 Prótese Quadril (Z96.6)</button>' +
+        ''<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+          '<button type="button" class="chip-fast" onclick="applyClinicalTemplate(\'tea\')">🧩 TEA / Infância (F84)</button>' +
+          '<button type="button" class="chip-fast" onclick="applyClinicalTemplate(\'avc\')">🧠 Pós-AVC / MMSS (I69)</button>' +
+          '<button type="button" class="chip-fast" onclick="applyClinicalTemplate(\'cognitivo\')">🕰️ Cognitivo / Idoso (G30)</button>' +
+          '<button type="button" class="chip-fast" onclick="applyClinicalTemplate(\'mao\')">✋ Mão / Órtese (S69)</button>' +
+          '<button type="button" class="chip-fast" onclick="applyClinicalTemplate(\'saudemental\')">🌿 Saúde Mental (F32)</button>' +
+          '<button type="button" class="chip-fast" onclick="applyClinicalTemplate(\'assistiva\')">🦽 Tec. Assistiva (Z74)</button>' +
         '</div>' +
       '</div>' +
       '<label>Diagnóstico clínico / CID</label>' +
-      '<input id="pFormDiagClinico" value="'+escapeHtml(p?p.diagClinico:'')+'" placeholder="Ex: AVC Isquêmico, Parkinson, CID G20">' +
+      '<input id="pFormDiagClinico" value="'+escapeHtml(p?p.diagClinico:'')+'" placeholder="Ex: TEA (F84.0), Pós-AVC (I69.3), Alzheimer (G30), Lesão de Mão...">' +
 
       '<label style="margin-top:8px;display:block;">Diagnóstico terapêutico ocupacional (AVDs/AIVDs) / Queixa principal</label>' +
-      '<textarea id="pFormDiagFuncional" placeholder="Descreva as alterações motoras, posturais, de marcha ou queixas álgicas...">'+escapeHtml(p?p.diagFuncional:'')+'</textarea>' +
+      '<textarea id="pFormDiagFuncional" placeholder="Descreva o desempenho nas AVDs/AIVDs, aspectos motores finos, sensoriais, cognitivos e barreiras ambientais...">'+escapeHtml(p?p.diagFuncional:'')+'</textarea>' +
 
       '<label style="margin-top:8px;display:block;">Objetivos terapêuticos</label>' +
-      '<textarea id="pFormObjetivos" placeholder="Metas de curto e longo prazo (ex: ganho de amplitude, treino de marcha, prevenção de quedas)...">'+escapeHtml(p?p.objetivos:'')+'</textarea>' +
+      '<textarea id="pFormObjetivos" placeholder="Metas de curto e longo prazo (ex: autonomia no vestir, organização da rotina, preensão fina, tecnologia assistiva)...">'+escapeHtml(p?p.objetivos:'')+'</textarea>' +
 
       '<div class="btn-row">' +
         (isEdit && p.arquivado === 'Sim' ? '<button class="btn danger small" onclick="deletePatient(\''+p.id+'\')">Excluir Definitivamente</button>' : '') +
@@ -6030,7 +6030,7 @@ function openNewEvolution(preSelectPatientId, preSelectDate, preSelectHora){
           '<input id="newEvoFC" placeholder="Ex: 76 bpm">' +
         '</div>' +
         '<div>' +
-          '<label title="Saturação de Oxigênio">SPO2 (Sat. O2)</label>' +
+          '<label title="Saturação de Oxigênio (Opcional)">SPO2 (Opcional)</label>' +
           '<input id="newEvoSPO2" placeholder="Ex: 98%">' +
         '</div>' +
       '</div>' +
@@ -6039,30 +6039,17 @@ function openNewEvolution(preSelectPatientId, preSelectDate, preSelectHora){
         '<label style="margin:0;font-size:12px;font-weight:600;color:var(--ink);">Estado clínico geral</label>' +
         '<span style="font-size:11px;color:var(--ink-soft);">Atalhos de 1 toque:</span>' +
       '</div>' +
-      '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">' +
-        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoEstado\', \'Sem queixas álgicas, estado geral estável e comunicativo.\')">🟢 Sem dor / Estável</button>' +
-        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoEstado\', \'Relata dor leve na região afetada (EVA 2-3/10).\')">🟡 Dor leve (EVA 2-3)</button>' +
-        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoEstado\', \'Queixa de dor moderada aos movimentos (EVA 5-6/10).\')">🟠 Dor moderada (EVA 5-6)</button>' +
-        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoEstado\', \'Boa disposição física, motivado(a) e colaborativo(a).\')">💪 Boa disposição</button>' +
-        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoEstado\', \'Relata melhora progressiva na mobilidade e marcha diária.\')">🚶 Melhora na marcha</button>' +
+      '''<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">' +
+        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Treino funcional de Atividades de Vida Diária (AVDs) com foco em autonomia.\')">+ Treino de AVDs</button>' +
+        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Treino de Atividades Instrumentais (AIVDs) e organização da rotina ocupacional.\')">+ Treino de AIVDs</button>' +
+        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Estimulação de motricidade fina, preensão, pinça e coordenação visuomotora.\')">+ Motricidade Fina</button>' +
+        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Atividades graduadas de integração e modulação sensorial.\')">+ Integração Sensorial</button>' +
+        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Estimulação cognitiva (atenção, memória operacional, planejamento e funções executivas).\')">+ Treino Cognitivo</button>' +
+        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Reabilitação funcional de membro superior (MMSS) em tarefas significativas e checagem de órtese.\')">+ Reab. MMSS / Órtese</button>' +
+        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Avaliação, adaptação ambiental e treino de uso de tecnologia assistiva.\')">+ Tecnologia Assistiva</button>' +
+        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Orientação aos familiares/cuidadores sobre manejo, rotina e estímulo à autonomia.\')">+ Orientação Familiar</button>' +
       '</div>' +
-      '<textarea id="newEvoEstado" placeholder="Queixas do paciente, nível de dor (EVA), disposição, sintomas relatados..."></textarea>' +
-
-      '<div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;margin-bottom:4px;">' +
-        '<label style="margin:0;font-size:12px;font-weight:600;color:var(--ink);">Condutas terapêuticas ocupacionais realizadas</label>' +
-        '<button type="button" class="btn ghost small" style="width:auto;padding:3px 8px;font-size:11px;" onclick="copyPreviousConductToNewEvo()">📋 Copiar conduta anterior</button>' +
-      '</div>' +
-      '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">' +
-        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Cinesioterapia motora ativa/assistida.\')">+ Cinesioterapia</button>' +
-        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Alongamentos globais de cadeia anterior e posterior.\')">+ Alongamentos</button>' +
-        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Treino de marcha com transferência de peso e equilíbrio.\')">+ Treino de Marcha</button>' +
-        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Fortalecimento muscular de membros inferiores (MMII).\')">+ Fortalecimento MMII</button>' +
-        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Eletroterapia analgésica (TENS convencional, 100Hz, 30 min).\')">+ Eletroterapia TENS</button>' +
-        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Mobilização articular passiva e descompressão.\')">+ Mobilização articular</button>' +
-        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Exercícios respiratórios diafragmáticos e padrão ventilatório.\')">+ Respiração</button>' +
-        '<button type="button" class="chip-fast" onclick="appendQuickText(\'newEvoCondutas\', \'Crioterapia local por 20 minutos pós-exercícios.\')">+ Crioterapia</button>' +
-      '</div>' +
-      '<textarea id="newEvoCondutas" placeholder="Cinesioterapia, exercícios executados, mobilizações articulares, treino de marcha, eletroterapia..."></textarea>' +
+      '<textarea id="newEvoCondutas" placeholder="Treino de AVDs/AIVDs, motricidade fina, integração sensorial, estimulação cognitiva, tecnologia assistiva..."></textarea>' +
 
       '<label style="margin-top:8px;display:block;font-size:12px;font-weight:600;color:var(--ink);">Observações</label>' +
       '<textarea id="newEvoObservacoes" placeholder="Orientações dadas à família, recomendações, intercorrências..."></textarea>' +
