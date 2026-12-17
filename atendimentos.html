@@ -14096,7 +14096,8 @@ function showUpdateToast(){
   document.body.appendChild(div);
 }
 
-if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
+var _isCapNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+if(!_isCapNative && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
   window.addEventListener('load', function(){
     navigator.serviceWorker.register('sw.js').then(function(reg){
       reg.addEventListener('updatefound', function(){

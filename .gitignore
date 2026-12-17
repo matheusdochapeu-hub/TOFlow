@@ -3,8 +3,20 @@
 *.env
 *.local
 
-# Dependências do Node
+# Dependências do Node e pasta web gerada para o Capacitor
 node_modules/
+www/
+
+# Build Android / Gradle (gerados localmente pelo Android Studio)
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/build/
+*.apk
+*.aab
+*.iml
+.idea/
 
 # Logs e depuração
 npm-debug.log*
