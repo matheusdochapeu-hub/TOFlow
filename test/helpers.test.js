@@ -2095,6 +2095,7 @@ describe('Ícones PWA e Logo TOFlow sem cantos pretos (v63)', () => {
     assert.equal(manifest.background_color, '#F3F8FD');
     assert.equal(manifest.theme_color, '#1D6FA5');
     assert.ok(html.includes('icons/icon-512.png?v=1'), 'apple-touch-icon usa 512px atualizado');
+    assert.equal(html.includes('>FF</div>'), false, 'logo/stamp do TOFlow deve exibir TF e não FF');
   });
 
   test('tela inicial exibe cartão com ícone e botão para baixar o app no celular', () => {
