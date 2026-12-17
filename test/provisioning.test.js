@@ -917,3 +917,35 @@ test('PIN fixo de 6 números e recuperação "Esqueci minha senha" via e-mail no
   assert.equal(newPinLogin.success, true);
   assert.equal(newPinLogin.usuarioId, okReg.usuarioId);
 });
+
+test('getOrCreateUsersDriveFolder_ prioriza a pasta oficial DEFAULT_USERS_FOLDER_ID (15KQib53SsZE-Se-MIfu1SmNSsIVZ8Q1J) quando acessível', () => {
+  const env = createMockAppsScriptEnv();
+  const { sandbox, driveFolders, driveFiles } = env;
+  const officialId = '15KQib53SsZE-Se-MIfu1SmNSsIVZ8Q1J';
+  driveFolders.set(officialId, {
+    _id: officialId,
+    _name: 'TOFlow - Pasta Oficial Drive',
+    _trashed: false,
+    _subfolders: [],
+    getId: () => officialId,
+    getName: () => 'TOFlow - Pasta Oficial Drive',
+    getUrl: () => 'https://drive.google.com/drive/folders/' + officialId,
+    isTrashed: () => false,
+    createFolder: () => ({}),
+    getFoldersByName: () => ({ hasNext: () => false, next: () => null })
+  });
+
+  const reg = JSON.parse(sandbox.doPost({
+    postData: {
+      contents: JSON.stringify({
+        action: 'register_user',
+        email: 'to.pasta@gmail.com',
+        pin: '123456',
+        nome: 'Dra. Pasta Oficial'
+      })
+    }
+  }).getContent());
+
+  assert.equal(reg.success, true);
+  assert.equal(driveFiles.get(reg.spreadsheetId)._folderId, officialId, 'Planilha deve ser salva dentro da pasta oficial do Drive');
+});

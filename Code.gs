@@ -277,6 +277,7 @@ function hashAccessPin_(pin, salt) {
 var DRIVE_USERS_FOLDER_NAME = 'TOFlow - Planilhas de Usuários';
 var DRIVE_ORPHANS_SUBFOLDER_NAME = '_Duplicadas_Revisar';
 var PROP_USERS_FOLDER_ID = 'TOFLOW_USERS_FOLDER_ID';
+var DEFAULT_USERS_FOLDER_ID = '15KQib53SsZE-Se-MIfu1SmNSsIVZ8Q1J';
 
 function getActiveOrTargetSpreadsheet_() {
   if (_currentSS_) return _currentSS_;
@@ -289,22 +290,29 @@ function getActiveOrTargetSpreadsheet_() {
 
 /**
  * Localiza ou cria automaticamente a pasta dedicada no Google Drive da conta executora
- * (matheusrodrigues1917@usp.br) onde todas as planilhas de usuários do FisioFlow são organizadas.
+ * onde todas as planilhas de usuários do TOFlow são organizadas.
  */
 function getOrCreateUsersDriveFolder_() {
   var props = null;
   try { props = PropertiesService.getScriptProperties(); } catch(e){}
 
-  if (props) {
-    var savedId = props.getProperty(PROP_USERS_FOLDER_ID);
-    if (savedId) {
-      try {
-        var existingFolder = DriveApp.getFolderById(savedId);
-        if (existingFolder && !existingFolder.isTrashed()) {
-          return existingFolder;
+  var savedId = props ? props.getProperty(PROP_USERS_FOLDER_ID) : '';
+  var candidateIds = [];
+  if (savedId) candidateIds.push(savedId);
+  if (DEFAULT_USERS_FOLDER_ID && candidateIds.indexOf(DEFAULT_USERS_FOLDER_ID) === -1) {
+    candidateIds.push(DEFAULT_USERS_FOLDER_ID);
+  }
+
+  for (var cIdx = 0; cIdx < candidateIds.length; cIdx++) {
+    try {
+      var existingFolder = DriveApp.getFolderById(candidateIds[cIdx]);
+      if (existingFolder && !existingFolder.isTrashed()) {
+        if (props && savedId !== existingFolder.getId()) {
+          try { props.setProperty(PROP_USERS_FOLDER_ID, existingFolder.getId()); } catch(eProp0){}
         }
-      } catch(eFolder) {}
-    }
+        return existingFolder;
+      }
+    } catch(eFolder) {}
   }
 
   var folders = DriveApp.getFoldersByName(DRIVE_USERS_FOLDER_NAME);
