@@ -673,7 +673,8 @@ describe('Dev Mode Isolation & Stealth for Regular Users', () => {
     let openedWithWeakAdmin = false;
 
     const hashDevKeySync = extractFnWithScope('hashDevKeySync', {});
-    const DEV_AUTHORIZED_HASHES = ['b242da6b8f5cdf3b'];
+    const testSecretKey = 'unit-test-dev-fixture';
+    const DEV_AUTHORIZED_HASHES = [hashDevKeySync(testSecretKey)];
 
     const verifyRegular = extractFnWithScope('verificarModoDev', {
       window: { location: { search: '', href: 'https://site.com/atendimentos.html' }, history: { replaceState() {} } },
@@ -706,7 +707,7 @@ describe('Dev Mode Isolation & Stealth for Regular Users', () => {
     assert.equal(openedWithWeakAdmin, false, 'Weak dev=admin must not trigger dev modal');
 
     const verifyDev = extractFnWithScope('verificarModoDev', {
-      window: { location: { search: '?dev=toflow2026', href: 'https://site.com/atendimentos.html?dev=toflow2026' }, history: { replaceState() {} } },
+      window: { location: { search: '?dev=' + testSecretKey, href: 'https://site.com/atendimentos.html?dev=' + testSecretKey }, history: { replaceState() {} } },
       document: { title: 'TOFlow' },
       DEV_AUTHORIZED_HASHES,
       hashDevKeySync,
