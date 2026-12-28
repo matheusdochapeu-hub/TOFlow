@@ -25,3 +25,30 @@ Este documento registra a arquitetura, identidade visual e decisões técnicas d
 - Sanitização anti-Formula Injection no Google Sheets (`sanitizeSpreadsheetCell_`).
 - Exclusão/desvinculação de conta LGPD (`delete_account`) com confirmação de PIN e opção de enviar a planilha para a lixeira.
 - CSP (`Content-Security-Policy`) e cabeçalhos de segurança em `_headers` e `<meta>`.
+
+## [2026-12-28 12:20] - Revisão e Correção Automática (/autofix)
+
+### 🔍 Problemas Identificados & Causa Raiz
+- **XSS armazenado em anexos**: upload aceitava image/* (incluindo SVG), guardava o MIME e abria blob na origem do app.
+- **XSS por IDs em handlers inline**: IDs de agenda/paciente/entrada entravam em onclick/onchange sem escape de string JS.
+- **PIN fraco**: hash SHA-256 simples de PIN de 6 dígitos; sem migração automática.
+- **PII/erros**: e-mails pessoais em DEV_AUTHORIZED_EMAILS; erros internos devolvidos ao cliente.
+- **Sem teste de migração**: contas com PinHash legado não tinham cobertura de login.
+
+### 🛠️ Correções Implementadas
+- Anexos: somente PDF/PNG/JPEG/WebP, validação de MIME + magic bytes no upload e antes de abrir/baixar; limite de 30 MB; aceitos restritos.
+- IDs: helper escapeJsAttr e uso nos handlers inline de agenda, paciente, anexos, evoluções e financeiro.
+- PIN: PBKDF2-HMAC-SHA256 com 12.000 iterações (configurável por FISIOFLOW_PIN_KDF_ITERATIONS), formato versionado e migração automática do SHA-256 legado no login.
+- Removidos e-mails pessoais; painel dev continua protegido por hash privado.
+- Erros internos agora são logados e o cliente recebe mensagem genérica; códigos de PIN continuam orientando o usuário.
+- Service worker atualizado para toflow-v30; testes novos de segurança e migração.
+
+### 🧪 Validação
+- node --test test/*.test.js: **182 testes, 0 falhas**.
+- Cobertura nova: anexos (PNG/PDF aceitos; SVG/HTML rejeitados), IDs escapados e migração de PinHash.
+
+### 🧠 Regras & Decisões Aprendidas
+- Nunca abrir anexo na mesma origem sem whitelist de tipo e magic bytes; nunca aceitar image/* em documentos clínicos.
+- Novos PINs usam PBKDF2; manter verificação do hash legado até todos migrarem.
+- Não devolver err.toString() ao cliente; logs privados com mensagem genérica.
+- Pendências desta rodada: 2FA/TOTP, migração de dados do Drive do desenvolvedor e logging de segurança dedicado.
