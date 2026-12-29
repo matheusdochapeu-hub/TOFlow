@@ -666,55 +666,69 @@ describe('Dev Mode Isolation & Stealth for Regular Users', () => {
     assert.equal(html.includes('handleDevSecretTap'), false);
   });
 
-  test('verificarModoDev opens dev modal ONLY when specific secret parameter hash matches', () => {
-    let openedWithParam = false;
-    let openedWithoutParam = false;
-    let openedWithWrongParam = false;
-    let openedWithWeakAdmin = false;
+  test('verificarModoDev ignora ?dev= na URL e submitDevAuth valida hash com rate limit', () => {
+    let openedModal = false;
 
     const hashDevKeySync = extractFnWithScope('hashDevKeySync', {});
     const testSecretKey = 'unit-test-dev-fixture';
     const DEV_AUTHORIZED_HASHES = [hashDevKeySync(testSecretKey)];
 
-    const verifyRegular = extractFnWithScope('verificarModoDev', {
-      window: { location: { search: '', href: 'https://site.com/atendimentos.html' }, history: { replaceState() {} } },
-      document: { title: 'TOFlow' },
-      DEV_AUTHORIZED_HASHES,
-      hashDevKeySync,
-      openDevModal: () => { openedWithoutParam = true; }
-    });
-    verifyRegular();
-    assert.equal(openedWithoutParam, false, 'Regular user must not trigger dev modal');
-
-    const verifyWrong = extractFnWithScope('verificarModoDev', {
-      window: { location: { search: '?dev=true', href: 'https://site.com/atendimentos.html?dev=true' }, history: { replaceState() {} } },
-      document: { title: 'TOFlow' },
-      DEV_AUTHORIZED_HASHES,
-      hashDevKeySync,
-      openDevModal: () => { openedWithWrongParam = true; }
-    });
-    verifyWrong();
-    assert.equal(openedWithWrongParam, false, 'dev=true must not trigger dev modal');
-
-    const verifyWeakAdmin = extractFnWithScope('verificarModoDev', {
-      window: { location: { search: '?dev=admin', href: 'https://site.com/atendimentos.html?dev=admin' }, history: { replaceState() {} } },
-      document: { title: 'TOFlow' },
-      DEV_AUTHORIZED_HASHES,
-      hashDevKeySync,
-      openDevModal: () => { openedWithWeakAdmin = true; }
-    });
-    verifyWeakAdmin();
-    assert.equal(openedWithWeakAdmin, false, 'Weak dev=admin must not trigger dev modal');
-
-    const verifyDev = extractFnWithScope('verificarModoDev', {
+    // 1. verificarModoDev NÃO abre modal mesmo com ?dev=<chave_valida> na URL
+    const verifyWithParam = extractFnWithScope('verificarModoDev', {
       window: { location: { search: '?dev=' + testSecretKey, href: 'https://site.com/atendimentos.html?dev=' + testSecretKey }, history: { replaceState() {} } },
       document: { title: 'TOFlow' },
       DEV_AUTHORIZED_HASHES,
       hashDevKeySync,
-      openDevModal: () => { openedWithParam = true; }
+      initDevStampGesture: () => {},
+      openDevModal: () => { openedModal = true; }
     });
-    verifyDev();
-    assert.equal(openedWithParam, true, 'Authorized dev key must trigger dev modal');
+    verifyWithParam();
+    assert.equal(openedModal, false, 'verificarModoDev não deve ler ?dev= da URL');
+
+    // 2. submitDevAuth bloqueia senha inválida, aplica rate-limit após 5 falhas e aceita senha válida antes do bloqueio
+    let authModalOpened = false;
+    const devInput = { value: '', focus() {} };
+    const devErr = { textContent: '', classList: { add() {}, remove() {} } };
+    const memStore = new Map();
+    const mockSession = {
+      getItem: (k) => (memStore.has(k) ? memStore.get(k) : null),
+      setItem: (k, v) => { memStore.set(k, String(v)); },
+      removeItem: (k) => { memStore.delete(k); }
+    };
+    const submitFn = (() => {
+      const startIdx = html.indexOf('var DEV_AUTH_FAIL_KEY =');
+      const endIdx = html.indexOf('var _devStampTapCount =');
+      const snippet = html.slice(startIdx, endIdx);
+      const vm = require('node:vm');
+      const sb = {
+        DEV_AUTHORIZED_HASHES,
+        DEV_SESSION_KEY: 'toflow_dev_autenticado',
+        hashDevKeySync,
+        sessionStorage: mockSession,
+        document: {
+          getElementById: (id) => (id === 'devPasswordInput' ? devInput : (id === 'devAuthErr' ? devErr : null))
+        },
+        closeModal: () => {},
+        openDevModal: () => { authModalOpened = true; },
+        showToast: () => {},
+        Date, Math, JSON, String, Number, Boolean, Array, Object, setTimeout: () => 0
+      };
+      vm.createContext(sb);
+      vm.runInContext(snippet, sb);
+      return sb.submitDevAuth;
+    })();
+
+    devInput.value = testSecretKey;
+    assert.equal(submitFn(), true, 'Chave dev válida deve autenticar');
+    assert.equal(authModalOpened, true);
+
+    for (let i = 0; i < 5; i++) {
+      devInput.value = 'senha-errada-' + i;
+      assert.equal(submitFn(), false);
+    }
+    devInput.value = testSecretKey;
+    assert.equal(submitFn(), false, 'Após 5 falhas, submitDevAuth deve bloquear mesmo com chave válida');
+    assert.match(devErr.textContent, /Muitas tentativas/);
   });
 });
 
@@ -1926,7 +1940,7 @@ describe('Agenda exibe atendimentos realizados sem agendamento prévio', () => {
   test('renderAgendaTab utiliza getEffectiveAgendaSchedules e adapta ações para itens vindos do Financeiro', () => {
     assert.ok(html.includes('var allAgendaItems = getEffectiveAgendaSchedules();'), 'renderAgendaTab usa getEffectiveAgendaSchedules');
     assert.ok(html.includes('if(sc._fromEntry){'), 'renderAgendaTab trata ações específicas para itens projetados do Financeiro');
-    assert.ok(html.includes('openEditEntry(\\\'\'+sc._entryId+\'\\\')'), 'editar item projetado abre openEditEntry');
+    assert.ok(html.includes('openEditEntry(\\\'\'+escapeJsAttr(sc._entryId)+\'\\\')'), 'editar item projetado abre openEditEntry');
   });
 });
 

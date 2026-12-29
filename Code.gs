@@ -277,7 +277,7 @@ function onOpen() {
 
 function sanitizeSpreadsheetCell_(val) {
   if (typeof val !== 'string') return val;
-  if (/^[\t\r\n ]*[=@]/.test(val) || /^[\t\r\n ]*[+-][A-Za-z_(]/.test(val)) {
+  if (/^[\t\r\n ]*[=+\-@]/.test(val)) {
     return "'" + val;
   }
   return val;
@@ -285,6 +285,154 @@ function sanitizeSpreadsheetCell_(val) {
 
 function sanitizeRowCells_(arr) {
   return arr.map(function(v) { return sanitizeSpreadsheetCell_(v); });
+}
+
+function escapeHtmlServer_(s) {
+  if (s === null || s === undefined) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isValidEmailServer_(email) {
+  var s = String(email || '').trim();
+  if (!s || s.length > 254) return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+}
+
+var FORBIDDEN_BODY_KEYS_ = {
+  '__proto__': true,
+  'constructor': true,
+  'prototype': true,
+  'action': true,
+  'token': true,
+  'usuarioId': true,
+  'item': true
+};
+
+function hasDangerousProtoKeys_(obj) {
+  if (!obj || typeof obj !== 'object') return false;
+  return Object.prototype.hasOwnProperty.call(obj, '__proto__') ||
+    Object.prototype.hasOwnProperty.call(obj, 'constructor') ||
+    Object.prototype.hasOwnProperty.call(obj, 'prototype');
+}
+
+function mergeBodyItemSafely_(body) {
+  if (!body || !body.item || typeof body.item !== 'object' || Array.isArray(body.item)) return;
+  var keys = Object.keys(body.item);
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    if (FORBIDDEN_BODY_KEYS_[k] || !Object.prototype.hasOwnProperty.call(body.item, k)) continue;
+    if (body[k] === undefined) {
+      body[k] = body.item[k];
+    }
+  }
+}
+
+var VALID_ATEND_STATUS_ = { 'Pendente': true, 'Pago': true, 'Recebido': true, 'Cancelado': true };
+var VALID_AGEND_STATUS_ = { 'Agendado': true, 'Realizado': true, 'Cancelado': true, 'Ausência': true, 'Férias': true };
+
+function isValidNonNegativeValor_(val, allowEmpty) {
+  if (val === undefined || val === null || val === '') return !!allowEmpty;
+  if (typeof val === 'number') return isFinite(val) && val >= 0;
+  var s = String(val).trim().replace(/[R$\s\u00A0]/g, '');
+  if (!s) return !!allowEmpty;
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return false;
+  if (s.indexOf(',') > -1) s = s.replace(/\./g, '').replace(',', '.');
+  if (!/^-?\d+(?:\.\d+)?$/.test(s)) return false;
+  var n = Number(s);
+  return isFinite(n) && n >= 0;
+}
+
+function validateStringLen_(val, maxLen) {
+  if (val === undefined || val === null) return true;
+  return String(val).length <= maxLen;
+}
+
+var _localRateLimitFallback_ = {};
+
+function getRateLimitConfig_(propName, defaultVal) {
+  try {
+    if (typeof PropertiesService !== 'undefined' && PropertiesService && typeof PropertiesService.getScriptProperties === 'function') {
+      var props = PropertiesService.getScriptProperties();
+      var raw = props ? props.getProperty(propName) : '';
+      var n = parseInt(raw || '', 10);
+      if (isFinite(n) && n > 0) return n;
+    }
+  } catch (e) {}
+  return defaultVal;
+}
+
+function readRateLimitCount_(bucketKey) {
+  if (!bucketKey) return 0;
+  try {
+    if (typeof CacheService !== 'undefined' && CacheService && typeof CacheService.getScriptCache === 'function') {
+      var c = CacheService.getScriptCache();
+      if (c) {
+        var raw = c.get(bucketKey);
+        return raw ? (parseInt(raw, 10) || 0) : 0;
+      }
+    }
+  } catch (e) {}
+  var rec = _localRateLimitFallback_[bucketKey];
+  if (rec && rec.expires > Date.now()) return rec.count || 0;
+  if (rec) delete _localRateLimitFallback_[bucketKey];
+  return 0;
+}
+
+function writeRateLimitCount_(bucketKey, count, windowSeconds) {
+  if (!bucketKey) return;
+  var ttl = Math.max(1, parseInt(windowSeconds, 10) || 3600);
+  try {
+    if (typeof CacheService !== 'undefined' && CacheService && typeof CacheService.getScriptCache === 'function') {
+      var c = CacheService.getScriptCache();
+      if (c) {
+        if (count <= 0) c.remove(bucketKey);
+        else c.put(bucketKey, String(count), ttl);
+        return;
+      }
+    }
+  } catch (e) {}
+  if (count <= 0) {
+    delete _localRateLimitFallback_[bucketKey];
+  } else {
+    var prev = _localRateLimitFallback_[bucketKey];
+    var exp = (prev && prev.expires > Date.now()) ? prev.expires : (Date.now() + ttl * 1000);
+    _localRateLimitFallback_[bucketKey] = { count: count, expires: exp };
+  }
+}
+
+function checkAndIncrementRateLimit_(bucketKey, maxCount, windowSeconds) {
+  var current = readRateLimitCount_(bucketKey);
+  if (current >= maxCount) return { allowed: false, count: current };
+  writeRateLimitCount_(bucketKey, current + 1, windowSeconds);
+  return { allowed: true, count: current + 1 };
+}
+
+function getAuthorizedUserById_(usuarioId) {
+  var rawUid = String(usuarioId || '').trim();
+  if (!rawUid || rawUid.indexOf('@') > -1) return null;
+  var masterSs = null;
+  try { masterSs = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) {}
+  if (!masterSs) return null;
+  var uSheet = masterSs.getSheetByName(SHEET_USUARIOS);
+  if (!uSheet || uSheet.getLastRow() < 2) return null;
+  var data = uSheet.getDataRange().getValues();
+  var target = rawUid.toLowerCase();
+  for (var i = 1; i < data.length; i++) {
+    var rowUid = String(data[i][0] || '').trim();
+    if (rowUid && rowUid.toLowerCase() === target) {
+      return {
+        uid: rowUid,
+        email: String(data[i][1] || '').trim().toLowerCase(),
+        spreadsheetId: String(data[i][4] || '').trim()
+      };
+    }
+  }
+  return null;
 }
 
 function generateSecureUsuarioId_() {
@@ -539,26 +687,46 @@ function _pbkdf2Sha256Hex_(password, salt, iterations) {
   return _digestHex_(t);
 }
 
+function generatePinRandomSalt_() {
+  try {
+    if (typeof Utilities !== 'undefined' && Utilities && typeof Utilities.computeDigest === 'function') {
+      var seed = (typeof Utilities.getUuid === 'function' ? Utilities.getUuid() : '') + ':' + Date.now() + ':' + Math.random();
+      return _digestHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, seed, Utilities.Charset.UTF_8)).substring(0, 32);
+    }
+  } catch (e) {}
+  return (Date.now().toString(16) + Math.random().toString(16).slice(2) + Math.random().toString(16).slice(2)).slice(0, 32);
+}
+
 function hashAccessPin_(pin, salt) {
   var cleanPin = normalizeAccessPin_(pin);
   if (!cleanPin) return '';
   var iterations = getPinKdfIterations_();
-  var saltMaterial = 'ff_pin_v2:' + String(salt || '').trim().toLowerCase();
-  return 'pbkdf2_sha256$' + iterations + '$' + _pbkdf2Sha256Hex_(cleanPin, saltMaterial, iterations);
+  var randomSalt = generatePinRandomSalt_();
+  var saltMaterial = 'ff_pin_v3:' + String(salt || '').trim().toLowerCase() + ':' + randomSalt;
+  return 'pbkdf2_sha256$' + iterations + '$' + randomSalt + '$' + _pbkdf2Sha256Hex_(cleanPin, saltMaterial, iterations);
 }
 
 function verifyAccessPin_(pin, salt, storedHash) {
   var stored = String(storedHash || '').trim();
   var cleanPin = normalizeAccessPin_(pin);
   if (!stored || !cleanPin) return false;
-  var m = stored.match(/^pbkdf2_sha256\$(\d+)\$([0-9a-f]{64})$/i);
-  if (m) {
-    var iterations = parseInt(m[1], 10);
-    if (!isFinite(iterations) || iterations < 1000 || iterations > 200000) return false;
-    var saltMaterial = 'ff_pin_v2:' + String(salt || '').trim().toLowerCase();
-    return _safeEqualHex_(_pbkdf2Sha256Hex_(cleanPin, saltMaterial, iterations), m[2]);
+  // Formato novo (v3): pbkdf2_sha256$<iter>$<randomSalt>$<hash>
+  var m4 = stored.match(/^pbkdf2_sha256\$(\d+)\$([0-9a-f]{16,64})\$([0-9a-f]{64})$/i);
+  if (m4) {
+    var iter4 = parseInt(m4[1], 10);
+    if (!isFinite(iter4) || iter4 < 1000 || iter4 > 200000) return false;
+    var saltMaterial4 = 'ff_pin_v3:' + String(salt || '').trim().toLowerCase() + ':' + m4[2].toLowerCase();
+    return _safeEqualHex_(_pbkdf2Sha256Hex_(cleanPin, saltMaterial4, iter4), m4[3]);
   }
-  // Contas antigas: hash SHA-256 de 64 hex. Migra para PBKDF2 no próximo uso.
+  // Formato anterior (v2): pbkdf2_sha256$<iter>$<hash> (sem sal aleatório)
+  var m3 = stored.match(/^pbkdf2_sha256\$(\d+)\$([0-9a-f]{64})$/i);
+  if (m3) {
+    var iter3 = parseInt(m3[1], 10);
+    if (!isFinite(iter3) || iter3 < 1000 || iter3 > 200000) return false;
+    var saltMaterial3 = 'ff_pin_v2:' + String(salt || '').trim().toLowerCase();
+    return _safeEqualHex_(_pbkdf2Sha256Hex_(cleanPin, saltMaterial3, iter3), m3[2]);
+  }
+  // Contas antigas: hash SHA-256 de 64 hex. Migra para PBKDF2 com sal aleatório no próximo uso.
   if (/^[0-9a-f]{64}$/i.test(stored)) {
     return _safeEqualHex_(hashLegacyAccessPin_(pin, salt), stored);
   }
@@ -770,6 +938,8 @@ function organizarELimparPlanilhasTOFlow() {
 
 /**
  * Resolve a planilha do tenant (usuário) com proteção contra IDOR e duplicatas:
+ * - Limitação arquitetural do Google Apps Script multi-tenant sem sessão HTTP/cookies:
+ *   `usuarioId` atua como bearer token opaco estático (enviado em GET/POST) para identificar a planilha do tenant.
  * - Leitura (doGet / calendar_feed) e operações normais (doPost != register_user) aceitam APENAS o token opaco usuarioId
  *   (allowEmailLookup = false), impedindo que terceiros leiam ou alterem dados sabendo apenas o e-mail de outro profissional.
  * - Somente POST register_user (sob ScriptLock) permite lookup por e-mail (allowEmailLookup = true) e criação (allowCreate = true).
@@ -873,8 +1043,8 @@ function resolveSpreadsheet_(usuarioId, meta, options) {
         throw new Error('PIN_INVALID:PIN incorreto. Verifique o PIN da sua conta e tente novamente.');
       }
       resetPinFailures_(lockScope);
-      // Migra hash antigo (SHA-256 simples) para PBKDF2 sem exigir novo login.
-      if (String(foundPinHash).indexOf('pbkdf2_sha256$') !== 0) {
+      // Migra hash antigo (SHA-256 simples ou PBKDF2 sem sal aleatório) para PBKDF2 com sal aleatório no login.
+      if (!/^pbkdf2_sha256\$\d+\$[0-9a-f]{16,64}\$[0-9a-f]{64}$/i.test(String(foundPinHash))) {
         try {
           var upgradedPinHash = hashAccessPin_(rawPin, foundRowUid);
           uSheet.getRange(foundRowIdx, 9).setValue(upgradedPinHash);
@@ -956,7 +1126,7 @@ function resolveSpreadsheet_(usuarioId, meta, options) {
 
   // PASSO CRÍTICO: grava o vínculo em "_Usuarios" IMEDIATAMENTE após criar a planilha (antes de abas/compartilhamento)
   if (foundRowIdx > 0) {
-    uSheet.getRange(foundRowIdx, 1, 1, 9).setValues([[
+    uSheet.getRange(foundRowIdx, 1, 1, 9).setValues([sanitizeRowCells_([
       actualId,
       email || String(data[foundRowIdx - 1][1] || ''),
       nome || String(data[foundRowIdx - 1][2] || ''),
@@ -966,9 +1136,9 @@ function resolveSpreadsheet_(usuarioId, meta, options) {
       data[foundRowIdx - 1][6] || now,
       now,
       newPinHash
-    ]]);
+    ])]);
   } else {
-    uSheet.appendRow([actualId, email, nome, doc, newSheetId, newSheetUrl, now, now, newPinHash]);
+    uSheet.appendRow(sanitizeRowCells_([actualId, email, nome, doc, newSheetId, newSheetUrl, now, now, newPinHash]));
   }
   try { SpreadsheetApp.flush(); } catch(eFlush){}
 
@@ -1058,6 +1228,20 @@ function cleanupUnusedSheets_() {
   } catch (e) {}
 }
 
+var ALLOWED_CONFIG_KEYS_ = {
+  NomeProfissional: true,
+  Documento: true,
+  EmailGoogle: true,
+  Telefone: true,
+  EnderecoBase: true,
+  ConsumoKmL: true,
+  PrecoGasolina: true,
+  CoresPacientes: true,
+  AtalhosEstadoClinico: true,
+  AtalhosCondutas: true,
+  AtalhosObservacoes: true
+};
+
 function saveConfigInSheet_(cfg) {
   if (!cfg || typeof cfg !== 'object') return;
   var sheet = getConfigSheet_();
@@ -1069,12 +1253,15 @@ function saveConfigInSheet_(cfg) {
   }
   var now = new Date();
   for (var key in cfg) {
-    if (!cfg.hasOwnProperty(key)) continue;
+    if (!Object.prototype.hasOwnProperty.call(cfg, key)) continue;
+    if (!ALLOWED_CONFIG_KEYS_[key]) continue;
     var val = String(cfg[key] !== undefined && cfg[key] !== null ? cfg[key] : '');
+    if (val.length > 100000) continue;
+    var safeVal = sanitizeSpreadsheetCell_(val);
     if (existing[key]) {
-      sheet.getRange(existing[key], 2, 1, 2).setValues([[val, now]]);
+      sheet.getRange(existing[key], 2, 1, 2).setValues([[safeVal, now]]);
     } else {
-      sheet.appendRow([key, val, now]);
+      sheet.appendRow(sanitizeRowCells_([key, safeVal, now]));
       existing[key] = sheet.getLastRow();
     }
   }
@@ -1258,9 +1445,10 @@ function updateFieldById_(sheet, id, colName, value) {
   var headers = data[0];
   var col = headers.indexOf(colName) + 1;
   if (col === 0) return;
+  var safeValue = sanitizeSpreadsheetCell_(value);
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][0]) === String(id)) {
-      sheet.getRange(i + 1, col).setValue(value);
+      sheet.getRange(i + 1, col).setValue(safeValue);
       break;
     }
   }
@@ -1276,9 +1464,10 @@ function updateRowsByField_(sheet, matchColName, matchVal, targetColName, newVal
   var cTarget = headers.indexOf(targetColName);
   if (cMatch === -1 || cTarget === -1) return;
   var targetStr = String(matchVal).trim();
+  var safeNewVal = sanitizeSpreadsheetCell_(newVal);
   for (var i = 1; i < data.length; i++) {
     if (String(data[i][cMatch] || '').trim() === targetStr) {
-      sheet.getRange(i + 1, cTarget + 1).setValue(newVal);
+      sheet.getRange(i + 1, cTarget + 1).setValue(safeNewVal);
     }
   }
 }
@@ -1496,8 +1685,7 @@ function resolveUserCalendar_(calendarId) {
     targetGuest: (cid && cid.indexOf('@') > -1 && cid !== 'primary') ? cid : null,
     isOwner: false,
     isDirectShared: false,
-    mode: 'invite',
-    effectiveUser: effectiveEmail
+    mode: 'invite'
   };
   _resolvedCalendarCache[cid] = resFallback;
   return resFallback;
@@ -1999,8 +2187,16 @@ function doPost(e) {
   try {
     body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
   } catch (parseErr) {
+    try { console.error('Payload JSON inválido: ' + (parseErr && parseErr.message ? parseErr.message : parseErr)); } catch (eLogParse) {}
     result.success = false;
-    result.error = 'Payload JSON inválido: ' + parseErr.message;
+    result.error = 'Payload JSON inválido.';
+    return ContentService.createTextOutput(JSON.stringify(result))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body) || hasDangerousProtoKeys_(body) || hasDangerousProtoKeys_(body.item)) {
+    result.success = false;
+    result.error = 'Payload inválido.';
     return ContentService.createTextOutput(JSON.stringify(result))
       .setMimeType(ContentService.MimeType.JSON);
   }
@@ -2009,11 +2205,28 @@ function doPost(e) {
 
   /* ---------- Ações de leitura / cálculo externo (executam sem lock de escrita na planilha) ---------- */
   if (body.action === 'calc_routes_batch') {
+    // Protege a cota do Google Maps: exige usuário autorizado em _Usuarios.
+    var routeUser = getAuthorizedUserById_(body.usuarioId || '');
+    if (!routeUser) {
+      result.success = false;
+      result.code = 'AUTH_REQUIRED';
+      result.error = 'Sessão não reconhecida. Faça login novamente para calcular rotas.';
+      return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+    }
+    if (Array.isArray(body.pairs) && body.pairs.length > 50) {
+      result.success = false;
+      result.error = 'Limite máximo de 50 trechos por requisição.';
+      return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+    }
     var pairs = Array.isArray(body.pairs) ? body.pairs : [];
     var routesOut = {};
     for (var rIdx = 0; rIdx < pairs.length; rIdx++) {
       var pair = pairs[rIdx];
       if (!pair || !pair.key || !pair.origin || !pair.destination) continue;
+      if (!validateStringLen_(pair.key, 150) || !validateStringLen_(pair.origin, 300) || !validateStringLen_(pair.destination, 300)) {
+        routesOut[String(pair.key).slice(0, 150)] = { ok: false, error: 'Parâmetros de rota inválidos.' };
+        continue;
+      }
       try {
         var finder = Maps.newDirectionFinder()
           .setLanguage('pt-BR')
@@ -2038,7 +2251,8 @@ function doPost(e) {
           routesOut[pair.key] = { ok: false, error: 'Rota não encontrada' };
         }
       } catch (mapErr) {
-        routesOut[pair.key] = { ok: false, error: mapErr.message || String(mapErr) };
+        try { console.error('Erro Maps calc_routes_batch: ' + (mapErr && mapErr.message ? mapErr.message : mapErr)); } catch (eLogMap) {}
+        routesOut[pair.key] = { ok: false, error: 'Erro ao calcular rota.' };
       }
     }
     result.routes = routesOut;
@@ -2047,17 +2261,25 @@ function doPost(e) {
   }
 
   if (body.action === 'test_calendar') {
+    if (!getAuthorizedUserById_(body.usuarioId || '')) {
+      result.success = false;
+      result.code = 'AUTH_REQUIRED';
+      result.error = 'Sessão não reconhecida. Faça login novamente para testar a agenda.';
+      return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+    }
+    if (body.calendarId && !validateStringLen_(body.calendarId, 254)) {
+      result.success = false;
+      result.error = 'Identificador de agenda inválido.';
+      return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+    }
     var resolvedTest = resolveUserCalendar_(body.calendarId);
     if (!resolvedTest.cal) {
       result.success = false;
       result.error = 'Não foi possível acessar o Google Agenda. Autorize o CalendarApp no editor do Apps Script executando a função autorizarGoogleAgenda.';
     } else {
-      var effectiveEmail = '';
-      try { effectiveEmail = Session.getEffectiveUser().getEmail(); } catch (eEff) {}
       result.calendarName = resolvedTest.cal.getName();
       result.mode = resolvedTest.mode;
       result.calendarId = resolvedTest.calendarId;
-      result.effectiveUser = effectiveEmail;
       result.isDirectShared = !!resolvedTest.isDirectShared;
       result.isOwner = !!resolvedTest.isOwner;
       result.sendInvites = (resolvedTest.mode === 'invite');
@@ -2067,7 +2289,7 @@ function doPost(e) {
       } else if (resolvedTest.mode === 'direct_shared') {
         result.message = 'Conectado com sucesso à agenda compartilhada "' + (resolvedTest.cal.getName() || resolvedTest.calendarId) + '". Gravação e atualização 100% automáticas e diretas.';
       } else {
-        result.message = 'Aviso: A agenda ' + (body.calendarId || 'Gmail') + ' ainda não está compartilhada para gravação direta com a conta do servidor (' + effectiveEmail + ').';
+        result.message = 'Aviso: A agenda ' + (body.calendarId || 'Gmail') + ' ainda não está compartilhada para gravação direta com a conta do servidor.';
       }
     }
     return ContentService.createTextOutput(JSON.stringify(result))
@@ -2089,6 +2311,16 @@ function doPost(e) {
 
     /* ---------- Contador Anônimo Diário de Acessos na Matriz (_Metricas - LGPD Art. 12) ---------- */
     if (body.action === 'track_access') {
+      var trackRl = checkAndIncrementRateLimit_('rl_track_access_1h', getRateLimitConfig_('TOFLOW_TRACK_HOURLY_LIMIT', 600), 3600);
+      if (!trackRl.allowed) {
+        return ContentService.createTextOutput(JSON.stringify({
+          success: false,
+          rateLimited: true,
+          action: 'track_access',
+          handled: true,
+          error: 'Limite de requisições excedido.'
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
       try {
         updateMasterMetrics_(SpreadsheetApp.getActiveSpreadsheet(), {
           acessosApp: 1,
@@ -2105,7 +2337,7 @@ function doPost(e) {
     /* ---------- Recuperação de PIN / Esqueci Minha Senha (Envio de Código por E-mail) ---------- */
     if (body.action === 'request_pin_reset') {
       var reqEmail = String(body.email || body.calendarId || '').trim().toLowerCase();
-      if (!reqEmail || reqEmail.indexOf('@') === -1) {
+      if (!isValidEmailServer_(reqEmail)) {
         result.success = false;
         result.error = 'Informe um e-mail válido para receber o código de recuperação.';
         return ContentService.createTextOutput(JSON.stringify(result))
@@ -2119,10 +2351,34 @@ function doPost(e) {
         return ContentService.createTextOutput(JSON.stringify(result))
           .setMimeType(ContentService.MimeType.JSON);
       }
+      var emailHourKey = 'rl_rst_eh_' + getPinResetCacheKey_(reqEmail);
+      var emailDayKey = 'rl_rst_ed_' + getPinResetCacheKey_(reqEmail);
+      var rlEmailHour = checkAndIncrementRateLimit_(emailHourKey, getRateLimitConfig_('TOFLOW_RESET_EMAIL_HOURLY_LIMIT', 3), 3600);
+      var rlEmailDay = rlEmailHour.allowed
+        ? checkAndIncrementRateLimit_(emailDayKey, getRateLimitConfig_('TOFLOW_RESET_EMAIL_DAILY_LIMIT', 5), 86400)
+        : { allowed: false };
+      if (!rlEmailHour.allowed || !rlEmailDay.allowed) {
+        result.success = false;
+        result.rateLimited = true;
+        result.error = 'Limite de solicitações de recuperação para este e-mail atingido. Tente novamente mais tarde.';
+        return ContentService.createTextOutput(JSON.stringify(result))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
       var masterForReset = SpreadsheetApp.getActiveSpreadsheet();
       var uSheetReset = masterForReset && masterForReset.getSheetByName(SHEET_USUARIOS);
       var foundUser = uSheetReset ? findUserRowByEmail_(uSheetReset, reqEmail) : null;
       if (foundUser && foundUser.uid) {
+        var rlGlobalHour = checkAndIncrementRateLimit_('rl_mailapp_global_1h', getRateLimitConfig_('TOFLOW_RESET_GLOBAL_HOURLY_LIMIT', 20), 3600);
+        var rlGlobalDay = rlGlobalHour.allowed
+          ? checkAndIncrementRateLimit_('rl_mailapp_global_24h', getRateLimitConfig_('TOFLOW_RESET_GLOBAL_DAILY_LIMIT', 80), 86400)
+          : { allowed: false };
+        if (!rlGlobalHour.allowed || !rlGlobalDay.allowed) {
+          result.success = false;
+          result.rateLimited = true;
+          result.error = 'Serviço de recuperação temporariamente no limite de envios. Tente novamente mais tarde.';
+          return ContentService.createTextOutput(JSON.stringify(result))
+            .setMimeType(ContentService.MimeType.JSON);
+        }
         var recoveryCode = generateRecoveryCode_();
         var codeHash = hashRecoveryCode_(recoveryCode, 'reset:' + reqEmail);
         var nowMs = Date.now();
@@ -2134,7 +2390,8 @@ function doPost(e) {
           expiresAt: nowMs + (PIN_RESET_TTL_SECONDS * 1000),
           attempts: 0
         });
-        var profName = foundUser.nome || 'Profissional';
+        var profName = String(foundUser.nome || 'Profissional').replace(/[\r\n]+/g, ' ').slice(0, 120);
+        var safeProfNameHtml = escapeHtmlServer_(profName);
         var plainBody = 'Olá, ' + profName + '!\n\n' +
           'Recebemos uma solicitação para redefinir o PIN de acesso da sua conta TOFlow.\n\n' +
           'Seu código de verificação (válido por 15 minutos): ' + recoveryCode + '\n\n' +
@@ -2143,7 +2400,7 @@ function doPost(e) {
           'Equipe TOFlow';
         var htmlBody = '<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#F3F8FD;border-radius:16px;border:1px solid #D5E6F5;color:#17324D;">' +
           '<h2 style="margin:0 0 8px;color:#124E78;font-family:Georgia,serif;">TOFlow · Recuperação de PIN</h2>' +
-          '<p style="font-size:14px;line-height:1.5;margin:0 0 16px;">Olá, <strong>' + profName + '</strong>! Use o código abaixo no aplicativo para criar um novo PIN de acesso de 6 números:</p>' +
+          '<p style="font-size:14px;line-height:1.5;margin:0 0 16px;">Olá, <strong>' + safeProfNameHtml + '</strong>! Use o código abaixo no aplicativo para criar um novo PIN de acesso de 6 números:</p>' +
           '<div style="background:#FFFFFF;border:2px solid #1D6FA5;border-radius:12px;padding:16px;text-align:center;font-size:30px;font-weight:700;letter-spacing:8px;color:#124E78;font-family:monospace;">' + recoveryCode + '</div>' +
           '<p style="font-size:12px;color:#52718D;margin:14px 0 0;line-height:1.45;">Este código expira em <strong>15 minutos</strong> e só pode ser usado uma vez. Se você não pediu esta recuperação, pode ignorar este e-mail.</p>' +
           '</div>';
@@ -2156,8 +2413,9 @@ function doPost(e) {
           });
         } catch (mailErr) {
           clearPinResetRecord_(reqEmail);
+          try { console.error('Erro MailApp request_pin_reset: ' + (mailErr && mailErr.message ? mailErr.message : mailErr)); } catch (eLogMail) {}
           result.success = false;
-          result.error = 'Não foi possível enviar o e-mail de recuperação neste momento (' + (mailErr && mailErr.message ? mailErr.message : 'erro de envio') + ').';
+          result.error = 'Não foi possível enviar o e-mail de recuperação neste momento. Tente novamente mais tarde.';
           return ContentService.createTextOutput(JSON.stringify(result))
             .setMimeType(ContentService.MimeType.JSON);
         }
@@ -2174,7 +2432,7 @@ function doPost(e) {
       var confEmail = String(body.email || body.calendarId || '').trim().toLowerCase();
       var confCode = normalizeAccessPin_(body.code);
       var confNewPin = normalizeAccessPin_(body.newPin || body.pin);
-      if (!confEmail || confEmail.indexOf('@') === -1) {
+      if (!isValidEmailServer_(confEmail)) {
         result.success = false;
         result.error = 'Informe o e-mail cadastrado na sua conta.';
         return ContentService.createTextOutput(JSON.stringify(result))
@@ -2275,6 +2533,28 @@ function doPost(e) {
     }
 
     var isRegisterAction = (body.action === 'register_user');
+    if (isRegisterAction) {
+      var regRl = checkAndIncrementRateLimit_('rl_register_user_1h', getRateLimitConfig_('TOFLOW_REGISTER_HOURLY_LIMIT', 60), 3600);
+      if (!regRl.allowed) {
+        result.success = false;
+        result.rateLimited = true;
+        result.error = 'Muitas tentativas de cadastro/login nesta hora. Aguarde antes de tentar novamente.';
+        return ContentService.createTextOutput(JSON.stringify(result))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+      if (body.email && !isValidEmailServer_(body.email)) {
+        result.success = false;
+        result.error = 'Informe um e-mail válido.';
+        return ContentService.createTextOutput(JSON.stringify(result))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+      if (!validateStringLen_(body.nome, 200) || !validateStringLen_(body.documento, 60)) {
+        result.success = false;
+        result.error = 'Dados de cadastro excedem o tamanho permitido.';
+        return ContentService.createTextOutput(JSON.stringify(result))
+          .setMimeType(ContentService.MimeType.JSON);
+      }
+    }
     var onlyExisting = !!(isRegisterAction && body.onlyExisting);
     var usuarioId = isRegisterAction ? (body.usuarioId || body.email || '') : (body.usuarioId || '');
     var targetSs = resolveSpreadsheet_(usuarioId, body, {
@@ -2450,12 +2730,22 @@ function doPost(e) {
       deleteRowById_(getAtendSheet_(), body.id);
 
     } else if (body.action === 'update_status') {
+      if (body.status !== undefined && !VALID_ATEND_STATUS_[String(body.status)]) {
+        result.success = false;
+        result.error = 'Status de atendimento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
       updateRowObjectById_(getAtendSheet_(), body.id, {
         Status: body.status,
         DataPagamento: body.paymentDate || ''
       });
 
     } else if (body.action === 'update_status_batch') {
+      if (body.status !== undefined && !VALID_ATEND_STATUS_[String(body.status)]) {
+        result.success = false;
+        result.error = 'Status de atendimento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
       var batchIds = Array.isArray(body.ids) ? body.ids : [];
       var updatedBatchIds = updateRowsObjectByIds_(getAtendSheet_(), batchIds, {
         Status: body.status,
@@ -2465,6 +2755,21 @@ function doPost(e) {
       result.updatedCount = updatedBatchIds.length;
 
     } else if (body.action === 'update') {
+      if (body.valor !== undefined && !isValidNonNegativeValor_(body.valor, true)) {
+        result.success = false;
+        result.error = 'Valor inválido (deve ser numérico >= 0).';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (body.status !== undefined && !VALID_ATEND_STATUS_[String(body.status)]) {
+        result.success = false;
+        result.error = 'Status de atendimento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (!validateStringLen_(body.nome, 200)) {
+        result.success = false;
+        result.error = 'Nome excede o tamanho máximo permitido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
       var atendFields = {};
       if (body.nome !== undefined) atendFields['Paciente'] = body.nome;
       if (body.data !== undefined) atendFields['Data'] = body.data;
@@ -2476,12 +2781,25 @@ function doPost(e) {
 
     /* ---------- Pacientes ---------- */
     } else if (body.action === 'create_patient') {
-      if (body.item && typeof body.item === 'object') {
-        Object.assign(body, body.item);
-      }
+      mergeBodyItemSafely_(body);
       if (isInvalidPatientName_(body.nome) || isInvalidOptionalName_(body.nomeFantasia)) {
         result.success = false;
         result.error = 'Nome de paciente inválido: não é permitido cadastrar exercícios como pacientes.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (!isValidNonNegativeValor_(body.valorPadrao, true) ||
+          !isValidNonNegativeValor_(body.reajusteValor, true) ||
+          !isValidNonNegativeValor_(body.valorAnterior, true)) {
+        result.success = false;
+        result.error = 'Valor inválido (deve ser numérico >= 0).';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (!validateStringLen_(body.nome, 200) || !validateStringLen_(body.nomeFantasia, 200) ||
+          !validateStringLen_(body.endereco, 300) || !validateStringLen_(body.telefone, 60) ||
+          !validateStringLen_(body.diagClinico, 8000) || !validateStringLen_(body.diagFuncional, 8000) ||
+          !validateStringLen_(body.objetivos, 8000)) {
+        result.success = false;
+        result.error = 'Campo do paciente excede o limite de tamanho.';
         return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
       }
       var newBdayRes = { birthdayEventId: '' };
@@ -2531,13 +2849,26 @@ function doPost(e) {
       if (newBdayRes.warning) result.calendarWarning = newBdayRes.warning;
 
     } else if (body.action === 'update_patient') {
-      if (body.item && typeof body.item === 'object') {
-        Object.assign(body, body.item);
-      }
+      mergeBodyItemSafely_(body);
       if ((body.nome !== undefined && isInvalidPatientName_(body.nome)) ||
           (body.nomeFantasia !== undefined && isInvalidOptionalName_(body.nomeFantasia))) {
         result.success = false;
         result.error = 'Nome de paciente inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if ((body.valorPadrao !== undefined && !isValidNonNegativeValor_(body.valorPadrao, true)) ||
+          (body.reajusteValor !== undefined && !isValidNonNegativeValor_(body.reajusteValor, true)) ||
+          (body.valorAnterior !== undefined && !isValidNonNegativeValor_(body.valorAnterior, true))) {
+        result.success = false;
+        result.error = 'Valor inválido (deve ser numérico >= 0).';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (!validateStringLen_(body.nome, 200) || !validateStringLen_(body.nomeFantasia, 200) ||
+          !validateStringLen_(body.endereco, 300) || !validateStringLen_(body.telefone, 60) ||
+          !validateStringLen_(body.diagClinico, 8000) || !validateStringLen_(body.diagFuncional, 8000) ||
+          !validateStringLen_(body.objetivos, 8000)) {
+        result.success = false;
+        result.error = 'Campo do paciente excede o limite de tamanho.';
         return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
       }
       var pacSheet = getPacSheet_();
@@ -2676,12 +3007,25 @@ function doPost(e) {
 
     /* ---------- Agendamentos & Google Agenda (CalendarApp) ---------- */
     } else if (body.action === 'create_schedule') {
-      if (body.item && typeof body.item === 'object') {
-        Object.assign(body, body.item);
-      }
+      mergeBodyItemSafely_(body);
       if (!body.id || !body.data) {
         result.success = false;
         result.error = 'ID e Data são obrigatórios para agendamento.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (!isValidNonNegativeValor_(body.valor, true)) {
+        result.success = false;
+        result.error = 'Valor de agendamento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (body.status !== undefined && body.status !== '' && !VALID_AGEND_STATUS_[String(body.status)]) {
+        result.success = false;
+        result.error = 'Status de agendamento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (!validateStringLen_(body.pacienteNome, 200) || !validateStringLen_(body.observacao, 4000)) {
+        result.success = false;
+        result.error = 'Campo de agendamento excede o limite de tamanho.';
         return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
       }
       var calRes;
@@ -2705,7 +3049,7 @@ function doPost(e) {
         if (evId) updObj.CalendarEventId = evId;
         updateRowObjectById_(sAgSingle, body.id, updObj);
       } else {
-        sAgSingle.appendRow([
+        sAgSingle.appendRow(sanitizeRowCells_([
           body.id,
           body.pacienteId || '',
           body.pacienteNome || '',
@@ -2719,7 +3063,7 @@ function doPost(e) {
           body.calendarId || DEFAULT_CALENDAR_ID || 'primary',
           body.atendimentoId || '',
           new Date().toISOString()
-        ]);
+        ]));
       }
       result.calendarEventId = evId;
       result.eventId = evId;
@@ -2727,6 +3071,20 @@ function doPost(e) {
 
     } else if (body.action === 'create_schedules_batch' || body.action === 'sync_schedules') {
       var items = Array.isArray(body.items) ? body.items : [];
+      for (var vIdx = 0; vIdx < items.length; vIdx++) {
+        var vIt = items[vIdx];
+        if (!vIt || !vIt.data) continue;
+        if (!isValidNonNegativeValor_(vIt.valor, true)) {
+          result.success = false;
+          result.error = 'Valor de agendamento inválido no lote.';
+          return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+        }
+        if (vIt.status !== undefined && vIt.status !== '' && !VALID_AGEND_STATUS_[String(vIt.status)]) {
+          result.success = false;
+          result.error = 'Status de agendamento inválido no lote.';
+          return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+        }
+      }
       var sAg = getAgendSheet_();
       var existingRows = sheetToObjects_(sAg);
       var existingMap = {};
@@ -2796,7 +3154,7 @@ function doPost(e) {
           if (it.valor !== undefined) updFields['Valor'] = it.valor;
           updateRowObjectById_(sAg, it.id, updFields);
         } else {
-          rowsToAdd.push([
+          rowsToAdd.push(sanitizeRowCells_([
             it.id,
             it.pacienteId || '',
             it.pacienteNome || '',
@@ -2810,7 +3168,7 @@ function doPost(e) {
             it.calendarId || DEFAULT_CALENDAR_ID || 'primary',
             it.atendimentoId || '',
             nowBatch
-          ]);
+          ]));
         }
       }
       if (rowsToAdd.length > 0) {
@@ -2823,8 +3181,16 @@ function doPost(e) {
       if (warnings.length > 0) result.calendarWarning = warnings.join('; ');
 
     } else if (body.action === 'update_schedule') {
-      if (body.item && typeof body.item === 'object') {
-        Object.assign(body, body.item);
+      mergeBodyItemSafely_(body);
+      if (body.valor !== undefined && !isValidNonNegativeValor_(body.valor, true)) {
+        result.success = false;
+        result.error = 'Valor de agendamento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (body.status !== undefined && body.status !== '' && !VALID_AGEND_STATUS_[String(body.status)]) {
+        result.success = false;
+        result.error = 'Status de agendamento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
       }
       var sAgUpd = getAgendSheet_();
       var existingRow = getRowObjectById_(sAgUpd, body.id) || {};
@@ -2864,9 +3230,7 @@ function doPost(e) {
       if (updCal.warning) result.calendarWarning = updCal.warning;
 
     } else if (body.action === 'delete_schedule') {
-      if (body.item && typeof body.item === 'object') {
-        Object.assign(body, body.item);
-      }
+      mergeBodyItemSafely_(body);
       var sAgDel = getAgendSheet_();
       var deletedRow = deleteRowById_(sAgDel, body.id);
       var evIdToDel = body.calendarEventId || (deletedRow && deletedRow.CalendarEventId) || '';
@@ -2916,6 +3280,21 @@ function doPost(e) {
       result.warning = 'Exercícios e Rotinas foram removidos desta versão.';
 
     } else if (!body.action || body.action === 'create') {
+      if (!isValidNonNegativeValor_(body.valor, true)) {
+        result.success = false;
+        result.error = 'Valor inválido (deve ser numérico >= 0).';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (body.status !== undefined && body.status !== '' && !VALID_ATEND_STATUS_[String(body.status)]) {
+        result.success = false;
+        result.error = 'Status de atendimento inválido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
+      if (!validateStringLen_(body.nome, 200)) {
+        result.success = false;
+        result.error = 'Nome excede o tamanho máximo permitido.';
+        return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+      }
       var sAtendCreate = getAtendSheet_();
       var existingById = body.id ? getRowObjectById_(sAtendCreate, body.id) : null;
 
@@ -2955,8 +3334,16 @@ function doPost(e) {
 
       // 1. Pacientes
       if (Array.isArray(body.pacientes) && body.pacientes.length > 0) {
-        var pRows = body.pacientes.map(function(p) {
-          return [
+        var pRows = [];
+        for (var piImp = 0; piImp < body.pacientes.length; piImp++) {
+          var p = body.pacientes[piImp];
+          if (!p || hasDangerousProtoKeys_(p)) continue;
+          if (!isValidNonNegativeValor_(p.valorPadrao, true) || !isValidNonNegativeValor_(p.reajusteValor, true) || !isValidNonNegativeValor_(p.valorAnterior, true)) {
+            result.success = false;
+            result.error = 'Valor inválido em paciente importado.';
+            return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+          }
+          pRows.push(sanitizeRowCells_([
             p.id,
             p.nome,
             p.telefone || '',
@@ -2985,26 +3372,42 @@ function doPost(e) {
             p.valorAnteriorAte || '',
             p.responsavelPagamento || '',
             p.responsavelCpf || '',
-            p.birthdayEventId || ''
-          ];
-        });
-        var sP = getPacSheet_();
-        sP.getRange(sP.getLastRow() + 1, 1, pRows.length, PAC_HEADERS.length).setValues(pRows);
+            p.birthdayEventId || '',
+            p.cor || ''
+          ]));
+        }
+        if (pRows.length > 0) {
+          var sP = getPacSheet_();
+          sP.getRange(sP.getLastRow() + 1, 1, pRows.length, PAC_HEADERS.length).setValues(pRows);
+        }
       }
 
       // 2. Atendimentos
       if (Array.isArray(body.atendimentos) && body.atendimentos.length > 0) {
-        var aRows = body.atendimentos.map(function(a) {
-          return [a.id, a.nome, a.data, a.hora || '', a.valor, a.status || 'Pendente', a.paymentDate || '', a.lat || '', a.lng || '', a.criadoEm || nowIso];
-        });
-        var sA = getAtendSheet_();
-        sA.getRange(sA.getLastRow() + 1, 1, aRows.length, ATEND_HEADERS.length).setValues(aRows);
+        var aRows = [];
+        for (var aiImp = 0; aiImp < body.atendimentos.length; aiImp++) {
+          var a = body.atendimentos[aiImp];
+          if (!a || hasDangerousProtoKeys_(a)) continue;
+          if (!isValidNonNegativeValor_(a.valor, true) || (a.status !== undefined && a.status !== '' && !VALID_ATEND_STATUS_[String(a.status)])) {
+            result.success = false;
+            result.error = 'Atendimento inválido no bulk_import.';
+            return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+          }
+          aRows.push(sanitizeRowCells_([a.id, a.nome, a.data, a.hora || '', a.valor, a.status || 'Pendente', a.paymentDate || '', a.lat || '', a.lng || '', a.criadoEm || nowIso]));
+        }
+        if (aRows.length > 0) {
+          var sA = getAtendSheet_();
+          sA.getRange(sA.getLastRow() + 1, 1, aRows.length, ATEND_HEADERS.length).setValues(aRows);
+        }
       }
 
       // 3. Evoluções
       if (Array.isArray(body.evolucoes) && body.evolucoes.length > 0) {
-        var evoRows = body.evolucoes.map(function(ev) {
-          return [
+        var evoRows = [];
+        for (var eiImp = 0; eiImp < body.evolucoes.length; eiImp++) {
+          var ev = body.evolucoes[eiImp];
+          if (!ev || hasDangerousProtoKeys_(ev)) continue;
+          evoRows.push(sanitizeRowCells_([
             ev.id,
             ev.pacienteId || '',
             ev.pacienteNome || '',
@@ -3017,16 +3420,26 @@ function doPost(e) {
             ev.criadoEm || nowIso,
             ev.spo2 || '',
             ev.observacoes || ''
-          ];
-        });
-        var sEvoSheet = getEvoSheet_();
-        sEvoSheet.getRange(sEvoSheet.getLastRow() + 1, 1, evoRows.length, EVO_HEADERS.length).setValues(evoRows);
+          ]));
+        }
+        if (evoRows.length > 0) {
+          var sEvoSheet = getEvoSheet_();
+          sEvoSheet.getRange(sEvoSheet.getLastRow() + 1, 1, evoRows.length, EVO_HEADERS.length).setValues(evoRows);
+        }
       }
 
       // 4. Agendamentos
       if (Array.isArray(body.agendamentos) && body.agendamentos.length > 0) {
-        var agRows = body.agendamentos.map(function(ag) {
-          return [
+        var agRows = [];
+        for (var agiImp = 0; agiImp < body.agendamentos.length; agiImp++) {
+          var ag = body.agendamentos[agiImp];
+          if (!ag || hasDangerousProtoKeys_(ag)) continue;
+          if (!isValidNonNegativeValor_(ag.valor, true) || (ag.status !== undefined && ag.status !== '' && !VALID_AGEND_STATUS_[String(ag.status)])) {
+            result.success = false;
+            result.error = 'Agendamento inválido no bulk_import.';
+            return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+          }
+          agRows.push(sanitizeRowCells_([
             ag.id,
             ag.pacienteId || '',
             ag.pacienteNome || '',
@@ -3040,10 +3453,12 @@ function doPost(e) {
             ag.calendarId || DEFAULT_CALENDAR_ID || 'primary',
             ag.atendimentoId || '',
             ag.criadoEm || nowIso
-          ];
-        });
-        var sAgSheet = getAgendSheet_();
-        sAgSheet.getRange(sAgSheet.getLastRow() + 1, 1, agRows.length, AGEND_HEADERS.length).setValues(agRows);
+          ]));
+        }
+        if (agRows.length > 0) {
+          var sAgSheet = getAgendSheet_();
+          sAgSheet.getRange(sAgSheet.getLastRow() + 1, 1, agRows.length, AGEND_HEADERS.length).setValues(agRows);
+        }
       }
 
       result.importedCounts = {

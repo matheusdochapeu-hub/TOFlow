@@ -674,7 +674,7 @@ test('Segurança e LGPD: empty usuarioId bloqueia masterSs, rate-limit de PIN fu
   const userSs = spreadsheets.get(reg.spreadsheetId);
   const pacRows = userSs.getSheetByName('Pacientes')._rows;
   assert.equal(pacRows[1][1], "'=IMPORTRANGE(\"https://evil\",\"A1\")", 'Fórmulas devem ser neutralizadas com apóstrofo');
-  assert.equal(pacRows[1][2], '+5516999990000', 'Telefone +55 válido não pode ser corrompido');
+  assert.equal(pacRows[1][2], "'+5516999990000", 'Prefixo + deve ser neutralizado contra formula injection (+1+IMPORTXML)');
 
   // 4. Rate limit de PIN (5 tentativas erradas bloqueiam a conta temporariamente)
   for (let attempt = 1; attempt <= 5; attempt++) {
