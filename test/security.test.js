@@ -44,7 +44,7 @@ test('validação de anexo rejeita SVG/HTML e aceita PDF/PNG', () => {
   assert.equal(safe(htmlPuro), false);
 });
 
-test('TOFlow HTML & index.html: CSP, referrer, frame-busting, webcals://, jsPDF 4.2.1 + SRI e cache v35', () => {
+test('TOFlow HTML & index.html: CSP, referrer, frame-busting, webcals://, jsPDF 4.2.1 + SRI e cache v36', () => {
   const indexHtml = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf-8');
   const swJs = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf-8');
 
@@ -59,8 +59,8 @@ test('TOFlow HTML & index.html: CSP, referrer, frame-busting, webcals://, jsPDF 
   assert.ok(html.includes('https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js'));
   assert.ok(html.includes('integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3"'));
   assert.ok(html.includes('crossorigin="anonymous"'));
-  assert.ok(swJs.includes("CACHE_VERSION = 'toflow-v35'"));
-  assert.ok(html.includes("sw.js?v=toflow-v35"));
+  assert.ok(swJs.includes("CACHE_VERSION = 'toflow-v36'"));
+  assert.ok(html.includes("sw.js?v=toflow-v36"));
   assert.ok(html.includes('isSafePatientImageDataUrl_'));
   assert.ok(html.includes('PATIENT_PHOTO_MAX_BYTES'));
   assert.ok(html.includes('safeIdRe'));
